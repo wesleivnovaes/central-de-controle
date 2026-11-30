@@ -97,7 +97,6 @@ main{padding:28px clamp(18px,3.2vw,44px) 64px;width:100%;min-width:0}
 .btn.pri:hover{filter:brightness(1.06)}
 .btn.bad{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 32%,var(--line))}
 .btn.bad:hover{background:var(--bad-soft)}
-.btn.sm{min-height:28px;padding:3px 9px;font-size:12px;border-radius:8px}
 
 .toolbar{display:grid;grid-template-columns:1fr auto;gap:8px;margin-bottom:14px}
 .quick{display:flex;gap:8px;margin-bottom:18px}
@@ -156,13 +155,6 @@ input:focus,select:focus,textarea:focus{border-color:var(--acc);outline:none;box
 .sublist{margin-top:8px;display:grid;gap:4px}
 .subitem{display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--mute)}
 .subitem.ok{text-decoration:line-through;opacity:.65}
-.subtoggle{
-  display:inline-flex;align-items:center;gap:6px;background:none;border:0;padding:0;
-  color:inherit;font-size:12.5px;text-align:left
-}
-.subtoggle:hover{color:var(--ink)}
-
-.task-quick-acts{display:flex;gap:5px;flex-wrap:wrap;margin-top:8px}
 
 .th{display:flex;gap:7px;margin-top:9px;flex-wrap:wrap;align-items:center}
 .th img{width:52px;height:52px;object-fit:cover;border-radius:8px;display:block;border:1px solid var(--line)}
@@ -241,14 +233,14 @@ dialog::backdrop{background:rgba(8,16,22,.65);backdrop-filter:blur(4px)}
 .cr .meta{justify-content:space-between}
 svg.ch{width:100%;height:auto;display:block}
 
+/* Teste Físico */
 .taf-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:16px;margin-bottom:18px;align-items:start}
 .taf-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
 .taf-metric-pill{font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--acc-soft);color:var(--acc)}
-.taf-summary{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+.taf-summary{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
 .taf-box{background:var(--panel-2);border:1px solid var(--line-soft);border-radius:10px;padding:9px 10px}
 .taf-box span{display:block;font-size:11px;font-weight:700;text-transform:uppercase;color:var(--mute)}
-.taf-box b{font-family:'Bricolage Grotesque',sans-serif;font-size:15px;margin-top:2px;display:block}
-.taf-subline{font-size:12px;color:var(--mute);margin-bottom:12px;display:flex;flex-wrap:wrap;gap:6px 14px}
+.taf-box b{font-family:'Bricolage Grotesque',sans-serif;font-size:15.5px;margin-top:2px;display:block}
 .taf-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px;align-items:end;margin-bottom:12px}
 .taf-form label{display:grid;gap:4px;font-size:11.5px;font-weight:600;color:var(--mute)}
 
@@ -292,229 +284,221 @@ import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 
 const SUPABASE_URL = 'https://byblclubmufznpcjrcsv.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_hgLz5z_Hr-9MhJ4l3NAL4A_TfGkc8cV';
+const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 
-let supabase = null;
-try{
-  supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
-}catch(err){
-  console.error('Falha ao iniciar Supabase:', err);
-}
-
-const $ = s => document.querySelector(s);
-const uid = () => Math.random().toString(36).slice(2, 9);
-const COL = ['#0E7C86', '#C4472F', '#6B5BD2', '#D08A12', '#2F8F4E', '#B4408C'];
-const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&', '<': '<', '>': '>', '"': '"' }[c]));
-const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-const TODAY = iso(new Date());
-const TOMORROW = (() => { const d = new Date(); d.setDate(d.getDate() + 1); return iso(d); })();
-const CUR_MONTH = TODAY.slice(0, 7);
-const fd = d => d === TODAY ? 'Hoje' : d === TOMORROW ? 'Amanhã' : new Date(d + 'T00:00').toLocaleDateString('pt-BR', { weekday: 'short', day: 'numeric', month: 'short' });
-const brl = v => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
-const sbrl = v => (v > 0 ? '+' : v < 0 ? '-' : '') + brl(Math.abs(v || 0));
-const spct = v => v === null || v === undefined || isNaN(v) ? '—' : (v > 0 ? '+' : '') + v.toFixed(1) + '%';
+const $=s=>document.querySelector(s),uid=()=>Math.random().toString(36).slice(2,9);
+const COL=['#0E7C86','#C4472F','#6B5BD2','#D08A12','#2F8F4E','#B4408C'];
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&','<':'<','>':'>','"':'"'}[c]));
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const TODAY=iso(new Date());
+const CUR_MONTH=TODAY.slice(0,7);
+const fd=d=>d===TODAY?'Hoje':new Date(d+'T00:00').toLocaleDateString('pt-BR',{weekday:'short',day:'numeric',month:'short'});
+const brl=v=>Number(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const sbrl=v=>(v>0?'+':v<0?'−':'')+brl(Math.abs(v||0));
 
 function defaultState(){
   return {
-    theme: 'auto',
-    accent: '',
-    updatedAt: 0,
-    subs: ['Polícia Militar', 'Projeto Theik', 'Projeto Theik House', 'Gastos Pessoais', 'PC Gamer', 'Teste Físico'].map((n, i) => ({ id: uid(), name: n, color: COL[i % COL.length], cats: [] })),
-    tasks: [],
-    files: [],
-    fin: [],
-    meta: 0,
-    trades: [],
-    bancaIni: 0,
-    tradeMetaDia: 0,
-    tradeStopDia: 0,
-    tafLogs: []
+    theme:'auto',
+    accent:'',
+    updatedAt:0,
+    subs:['Polícia Militar','Projeto Theik','Projeto Theik House','Gastos Pessoais','PC Gamer','Teste Físico'].map((n,i)=>({id:uid(),name:n,color:COL[i%COL.length],cats:[]})),
+    tasks:[],
+    files:[],
+    fin:[],
+    meta:0,
+    trades:[],
+    bancaIni:0,
+    tafLogs:[]
   };
 }
 
-let S = defaultState();
-let currentUser = null;
-let syncState = 'ok';
-let syncLabel = 'Sincronizado';
-let view = 'inicio', mode = 'tarefas', cur = null, csub = null, delArm = false, fcat = '', fsubHoje = '', fm = CUR_MONTH, tm = CUR_MONTH, qtext = '', fstatus = 'all';
+let S=defaultState();
+let currentUser=null;
+let syncState='ok';
+let syncLabel='Sincronizado';
+let view='inicio',mode='tarefas',cur=null,csub=null,delArm=false,fcat='',fm=CUR_MONTH,tm=CUR_MONTH,qtext='',fstatus='all';
 
 let toastTm;
 function notify(msg){
-  const el = $('#toast');
-  if(!el) return;
-  el.textContent = msg;
+  const el=$('#toast');
+  el.textContent=msg;
   el.classList.add('show');
   clearTimeout(toastTm);
-  toastTm = setTimeout(() => el.classList.remove('show'), 2600);
+  toastTm=setTimeout(()=>el.classList.remove('show'),2600);
 }
 
-function setSyncStatus(st, lbl){
-  syncState = st;
-  syncLabel = lbl;
-  const dot = $('.sync-dot'), txt = $('.sync-txt');
-  if(dot){ dot.className = 'sync-dot' + (st === 'busy' ? ' busy' : st === 'err' ? ' err' : ''); }
-  if(txt) txt.textContent = lbl;
+function setSyncStatus(st,lbl){
+  syncState=st;
+  syncLabel=lbl;
+  const dot=$('.sync-dot'),txt=$('.sync-txt');
+  if(dot){dot.className='sync-dot'+(st==='busy'?' busy':st==='err'?' err':'')}
+  if(txt)txt.textContent=lbl;
 }
 
-const TAF_EXERCISES = [
-  { key: 'corrida', label: 'Corrida', kind: 'run', metricLabel: 'KM em minutos', accent: 'var(--acc)' },
-  { key: 'abdominal', label: 'Abdominal', kind: 'reps', metricLabel: 'Repetições', accent: 'var(--ok)' },
-  { key: 'flexao', label: 'Flexão', kind: 'reps', metricLabel: 'Repetições', accent: '#6B5BD2' },
-  { key: 'barra_fixa', label: 'Barra Fixa', kind: 'reps', metricLabel: 'Repetições', accent: '#D08A12' }
+/* ================= TESTE FÍSICO ================= */
+const TAF_EXERCISES=[
+  {key:'corrida',label:'Corrida',kind:'run',metricLabel:'KM em minutos',accent:'var(--acc)'},
+  {key:'abdominal',label:'Abdominal',kind:'reps',metricLabel:'Repetições',accent:'var(--ok)'},
+  {key:'flexao',label:'Flexão',kind:'reps',metricLabel:'Repetições',accent:'#6B5BD2'},
+  {key:'barra_fixa',label:'Barra Fixa',kind:'reps',metricLabel:'Repetições',accent:'#D08A12'}
 ];
 
 function fmtMinToClock(mins){
-  const m = Number(mins) || 0;
-  const whole = Math.floor(m);
-  const secs = Math.round((m - whole) * 60);
-  const adjM = secs === 60 ? whole + 1 : whole;
-  const adjS = secs === 60 ? 0 : secs;
-  return `${adjM}'${String(adjS).padStart(2, '0')}"`;
+  const m=Number(mins)||0;
+  const whole=Math.floor(m);
+  const secs=Math.round((m-whole)*60);
+  const adjM=secs===60?whole+1:whole;
+  const adjS=secs===60?0:secs;
+  return `${adjM}'${String(adjS).padStart(2,'0')}"`;
 }
 
 function formatRunSummary(entry){
-  const km = Number(entry.km) || 0;
-  const mins = Number(entry.mins) || 0;
-  const pace = km > 0 && mins > 0 ? (mins / km) : 0;
-  return `${km.toFixed(2)} km em ${mins} min` + (pace > 0 ? ` (${fmtMinToClock(pace)}/km)` : '');
+  const km=Number(entry.km)||0;
+  const mins=Number(entry.mins)||0;
+  const pace=km>0&&mins>0?(mins/km):0;
+  return `${km.toFixed(2)} km em ${mins} min`+(pace>0?` (${fmtMinToClock(pace)}/km)`:'');
 }
 
 function addTafEntry(exKey){
-  const ex = TAF_EXERCISES.find(x => x.key === exKey);
-  if(!ex) return;
+  const ex=TAF_EXERCISES.find(x=>x.key===exKey);
+  if(!ex)return;
 
-  const date = $(`#taf-date-${exKey}`)?.value || TODAY;
-  const note = $(`#taf-note-${exKey}`)?.value.trim() || '';
+  const date=$(`#taf-date-${exKey}`)?.value||TODAY;
+  const note=$(`#taf-note-${exKey}`)?.value.trim()||'';
 
-  if(ex.kind === 'run'){
-    const km = parseFloat($(`#taf-km-${exKey}`)?.value);
-    const mins = parseFloat($(`#taf-min-${exKey}`)?.value);
-    if(!(km > 0) || !(mins > 0)){
+  if(ex.kind==='run'){
+    const km=parseFloat($(`#taf-km-${exKey}`)?.value);
+    const mins=parseFloat($(`#taf-min-${exKey}`)?.value);
+    if(!(km>0)||!(mins>0)){
       notify('Informe a distância em km e o tempo em minutos.');
       return;
     }
     S.tafLogs.push({
-      id: uid(), exercise: exKey, date,
-      km: Math.round(km * 100) / 100, mins: Math.round(mins * 100) / 100, note
+      id:uid(),
+      exercise:exKey,
+      date,
+      km:Math.round(km*100)/100,
+      mins:Math.round(mins*100)/100,
+      note
     });
   }else{
-    const reps = parseInt($(`#taf-reps-${exKey}`)?.value, 10);
-    if(!(reps > 0)){
+    const reps=parseInt($(`#taf-reps-${exKey}`)?.value,10);
+    if(!(reps>0)){
       notify(`Informe a quantidade de repetições em ${ex.label}.`);
       return;
     }
-    S.tafLogs.push({ id: uid(), exercise: exKey, date, reps, note });
+    S.tafLogs.push({
+      id:uid(),
+      exercise:exKey,
+      date,
+      reps,
+      note
+    });
   }
 
-  save({ immediate: true });
+  save();
   render();
   notify(`${ex.label} registrado!`);
 }
 
-function buildEvolutionSvg(items, ex){
-  if(items.length < 2){
+function buildEvolutionSvg(items,ex){
+  if(items.length<2){
     return '<div class="empty" style="padding:14px">Adicione pelo menos 2 registros para visualizar a linha de evolução.</div>';
   }
-  const vals = items.map(it => ex.kind === 'run'
-    ? (it.km > 0 && it.mins > 0 ? +(it.km / it.mins).toFixed(4) : 0)
-    : Number(it.reps) || 0
+  const vals=items.map(it=>ex.kind==='run'
+    ?(it.km>0&&it.mins>0?+(it.km/it.mins).toFixed(4):0)
+    :Number(it.reps)||0
   );
-  const minV = Math.min(...vals), maxV = Math.max(...vals);
-  const span = Math.max(0.0001, maxV - minV);
-  const W = 460, H = 96, px = 10, py = 12;
+  const minV=Math.min(...vals),maxV=Math.max(...vals);
+  const span=Math.max(0.0001,maxV-minV);
+  const W=460,H=96,px=10,py=12;
 
-  const pts = vals.map((v, i) => {
-    const x = px + (i / (vals.length - 1)) * (W - px * 2);
-    const y = H - py - ((v - minV) / span) * (H - py * 2);
-    return [x, y, items[i], v];
+  const pts=vals.map((v,i)=>{
+    const x=px+(i/(vals.length-1))*(W-px*2);
+    const y=H-py-((v-minV)/span)*(H-py*2);
+    return [x,y,items[i],v];
   });
 
-  const poly = pts.map(p => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
-  const tipLabel = (it, v) => ex.kind === 'run'
-    ? `${it.date.slice(8)}/${it.date.slice(5, 7)} · ${formatRunSummary(it)}`
-    : `${it.date.slice(8)}/${it.date.slice(5, 7)} · ${v} repetições`;
+  const poly=pts.map(p=>`${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
+  const tipLabel=(it,v)=>ex.kind==='run'
+    ?`${it.date.slice(8)}/${it.date.slice(5,7)} · ${formatRunSummary(it)}`
+    :`${it.date.slice(8)}/${it.date.slice(5,7)} · ${v} repetições`;
 
-  return `<svg class="ch" viewBox="0 0 ${W} ${H + 14}" role="img" aria-label="Evolução de ${esc(ex.label)}">
-    <line x1="${px}" x2="${W - px}" y1="${H - py}" y2="${H - py}" style="stroke:var(--line)"/>
+  return `<svg class="ch" viewBox="0 0 ${W} ${H+14}" role="img" aria-label="Evolução de ${esc(ex.label)}">
+    <line x1="${px}" x2="${W-px}" y1="${H-py}" y2="${H-py}" style="stroke:var(--line)"/>
     <polyline fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" points="${poly}" style="stroke:${ex.accent}"/>
-    ${pts.map(p => `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3.4" style="fill:${ex.accent}"><title>${esc(tipLabel(p[2], p[3]))}</title></circle>`).join('')}
-    <text x="${px}" y="${H + 10}" style="fill:var(--mute);font-size:9.5px">${items[0].date.slice(8)}/${items[0].date.slice(5, 7)}</text>
-    <text x="${W - px}" y="${H + 10}" text-anchor="end" style="fill:var(--mute);font-size:9.5px">${items[items.length - 1].date.slice(8)}/${items[items.length - 1].date.slice(5, 7)}</text>
+    ${pts.map(p=>`<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3.4" style="fill:${ex.accent}"><title>${esc(tipLabel(p[2],p[3]))}</title></circle>`).join('')}
+    <text x="${px}" y="${H+10}" style="fill:var(--mute);font-size:9.5px">${items[0].date.slice(8)}/${items[0].date.slice(5,7)}</text>
+    <text x="${W-px}" y="${H+10}" text-anchor="end" style="fill:var(--mute);font-size:9.5px">${items[items.length-1].date.slice(8)}/${items[items.length-1].date.slice(5,7)}</text>
   </svg>`;
 }
 
 function renderTafBlock(ex){
-  const list = (S.tafLogs || [])
-    .filter(x => x.exercise === ex.key)
-    .sort((a, b) => a.date === b.date ? 0 : (a.date < b.date ? -1 : 1));
+  const list=(S.tafLogs||[])
+    .filter(x=>x.exercise===ex.key)
+    .sort((a,b)=>a.date===b.date?0:(a.date<b.date?-1:1));
 
-  const last = list[list.length - 1] || null;
-  const prev = list.length > 1 ? list[list.length - 2] : null;
-  const recent = list.slice(-3);
+  const last=list[list.length-1]||null;
+  const prev=list.length>1?list[list.length-2]:null;
 
-  let bestText = '—', lastText = '—', diffText = '—', diffColor = 'var(--mute)', extraLine = '';
+  let bestText='—';
+  let lastText='—';
+  let diffText='—';
+  let diffColor='var(--mute)';
 
-  if(ex.kind === 'run'){
+  if(ex.kind==='run'){
     if(list.length){
-      const paces = list.filter(x => x.km > 0 && x.mins > 0).map(x => x.mins / x.km);
-      const bestPace = paces.length ? Math.min(...paces) : 0;
-      const recentPaces = recent.filter(x => x.km > 0 && x.mins > 0).map(x => x.mins / x.km);
-      const avgRecentPace = recentPaces.length ? recentPaces.reduce((a, b) => a + b, 0) / recentPaces.length : 0;
-
-      const bestRun = list.reduce((best, curIt) => {
-        const curSpeed = curIt.mins > 0 ? curIt.km / curIt.mins : 0;
-        const bestSpeed = best.mins > 0 ? best.km / best.mins : 0;
-        return curSpeed > bestSpeed ? curIt : best;
-      }, list[0]);
-
-      bestText = `${bestRun.km} km / ${bestRun.mins} min`;
-      lastText = `${last.km} km / ${last.mins} min`;
-      extraLine = `<span>Melhor pace: <b>${bestPace ? fmtMinToClock(bestPace) + '/km' : '—'}</b></span><span>Média últimos ${recentPaces.length}: <b>${avgRecentPace ? fmtMinToClock(avgRecentPace) + '/km' : '—'}</b></span>`;
-
+      const bestRun=list.reduce((best,curIt)=>{
+        const curSpeed=curIt.mins>0?curIt.km/curIt.mins:0;
+        const bestSpeed=best.mins>0?best.km/best.mins:0;
+        return curSpeed>bestSpeed?curIt:best;
+      },list[0]);
+      bestText=`${bestRun.km} km / ${bestRun.mins} min`;
+      lastText=`${last.km} km / ${last.mins} min`;
       if(prev){
-        const dKm = +(last.km - prev.km).toFixed(2);
-        const dMin = +(last.mins - prev.mins).toFixed(1);
-        diffText = `${dKm > 0 ? '+' : ''}${dKm} km · ${dMin > 0 ? '+' : ''}${dMin} min`;
-        diffColor = dKm >= 0 && dMin <= 0 ? 'var(--ok)' : (dKm < 0 && dMin > 0 ? 'var(--bad)' : 'var(--acc)');
+        const dKm=+(last.km-prev.km).toFixed(2);
+        const dMin=+(last.mins-prev.mins).toFixed(1);
+        const signKm=dKm>0?'+':'';
+        const signMin=dMin>0?'+':'';
+        diffText=`${signKm}${dKm} km · ${signMin}${dMin} min`;
+        diffColor=dKm>=0&&dMin<=0?'var(--ok)':(dKm<0&&dMin>0?'var(--bad)':'var(--acc)');
       }
     }
   }else{
     if(list.length){
-      const repsArr = list.map(x => Number(x.reps) || 0);
-      const bestReps = Math.max(...repsArr);
-      const avgRecentReps = (recent.reduce((a, x) => a + (Number(x.reps) || 0), 0) / recent.length).toFixed(1);
-      bestText = `${bestReps} reps`;
-      lastText = `${last.reps} reps`;
-      extraLine = `<span>Média últimos ${recent.length}: <b>${avgRecentReps} reps</b></span><span>Total sessões: <b>${list.length}</b></span>`;
+      const bestReps=Math.max(...list.map(x=>Number(x.reps)||0));
+      bestText=`${bestReps} reps`;
+      lastText=`${last.reps} reps`;
       if(prev){
-        const diff = (Number(last.reps) || 0) - (Number(prev.reps) || 0);
-        diffText = (diff > 0 ? '+' : '') + diff + ' reps';
-        diffColor = diff > 0 ? 'var(--ok)' : diff < 0 ? 'var(--bad)' : 'var(--mute)';
+        const diff=(Number(last.reps)||0)-(Number(prev.reps)||0);
+        diffText=(diff>0?'+':'')+diff+' reps';
+        diffColor=diff>0?'var(--ok)':diff<0?'var(--bad)':'var(--mute)';
       }
     }
   }
 
-  const formFields = ex.kind === 'run'
-    ? `<label>Distância (km)<input id="taf-km-${ex.key}" type="number" step="0.01" min="0.01" inputmode="decimal" placeholder="Ex: 2.4"></label>
+  const formFields=ex.kind==='run'
+    ?`<label>Distância (km)<input id="taf-km-${ex.key}" type="number" step="0.01" min="0.01" inputmode="decimal" placeholder="Ex: 2.4"></label>
       <label>Tempo (min)<input id="taf-min-${ex.key}" type="number" step="0.1" min="0.1" inputmode="decimal" placeholder="Ex: 12.5"></label>
       <label>Data<input id="taf-date-${ex.key}" type="date" value="${TODAY}"></label>
       <label>Obs.<input id="taf-note-${ex.key}" placeholder="Opcional"></label>`
-    : `<label>Repetições<input id="taf-reps-${ex.key}" type="number" min="1" step="1" inputmode="numeric" placeholder="Ex: 35"></label>
+    :`<label>Repetições<input id="taf-reps-${ex.key}" type="number" min="1" step="1" inputmode="numeric" placeholder="Ex: 35"></label>
       <label>Data<input id="taf-date-${ex.key}" type="date" value="${TODAY}"></label>
       <label>Obs.<input id="taf-note-${ex.key}" placeholder="Opcional"></label>`;
 
-  const historyHtml = list.length
-    ? list.slice().reverse().slice(0, 6).map(it => {
-      const desc = ex.kind === 'run' ? formatRunSummary(it) : `${it.reps} repetições`;
+  const historyHtml=list.length
+    ?list.slice().reverse().slice(0,6).map(it=>{
+      const desc=ex.kind==='run'?formatRunSummary(it):`${it.reps} repetições`;
       return `<div class="task" style="align-items:center;margin-bottom:6px;padding:9px 12px">
-        <div class="meta" style="min-width:46px;margin:0">${it.date.slice(8)}/${it.date.slice(5, 7)}</div>
+        <div class="meta" style="min-width:46px;margin:0">${it.date.slice(8)}/${it.date.slice(5,7)}</div>
         <div class="tb">
           <div class="tt" style="font-size:14px">${esc(desc)}</div>
-          ${it.note ? `<div class="meta"><span>${esc(it.note)}</span></div>` : ''}
+          ${it.note?`<div class="meta"><span>${esc(it.note)}</span></div>`:''}
         </div>
-        <button class="btn bad sm" type="button" data-tafdel="${it.id}" aria-label="Excluir registro">×</button>
+        <button class="btn bad" type="button" data-tafdel="${it.id}" style="min-height:28px;padding:2px 8px;font-size:12px" aria-label="Excluir registro">×</button>
       </div>`;
     }).join('')
-    : '<div class="empty" style="padding:14px">Nenhum registro ainda em ' + esc(ex.label) + '.</div>';
+    :'<div class="empty" style="padding:14px">Nenhum registro ainda em '+esc(ex.label)+'.</div>';
 
   return `
     <div class="pn" style="margin-bottom:0">
@@ -522,350 +506,300 @@ function renderTafBlock(ex){
         <h3 style="margin:0">${esc(ex.label)}</h3>
         <span class="taf-metric-pill">${esc(ex.metricLabel)}</span>
       </div>
+
       <div class="taf-summary">
         <div class="taf-box"><span>Último</span><b>${esc(lastText)}</b></div>
         <div class="taf-box"><span>Melhor marca</span><b>${esc(bestText)}</b></div>
         <div class="taf-box"><span>Vs. anterior</span><b style="color:${diffColor}">${esc(diffText)}</b></div>
       </div>
-      ${extraLine ? `<div class="taf-subline">${extraLine}</div>` : ''}
+
       <div class="taf-form">
         ${formFields}
         <button class="btn pri" type="button" data-tafadd="${ex.key}">Registrar</button>
       </div>
-      <div style="margin-bottom:10px">${buildEvolutionSvg(list, ex)}</div>
+
+      <div style="margin-bottom:10px">${buildEvolutionSvg(list,ex)}</div>
       <div>${historyHtml}</div>
     </div>
   `;
 }
 
 function tafView(){
-  const totalLogs = (S.tafLogs || []).length;
+  const totalLogs=(S.tafLogs||[]).length;
   return `
     <div class="kp">
       <div><span>Total de Registros</span><b>${totalLogs}</b></div>
       <div><span>Modalidades</span><b>4 blocos</b></div>
-      <div><span>Corrida</span><b>KM em minutos + Pace</b></div>
+      <div><span>Corrida</span><b>KM em minutos</b></div>
       <div><span>Força / Resistência</span><b>Repetições</b></div>
     </div>
-    <div class="taf-grid">${TAF_EXERCISES.map(renderTafBlock).join('')}</div>
+    <div class="taf-grid">
+      ${TAF_EXERCISES.map(renderTafBlock).join('')}
+    </div>
   `;
 }
 
+/* ================= GOOGLE DRIVE & ANEXOS DE TAREFA ================= */
 function parseDriveUrl(raw){
-  const trimmed = String(raw || '').trim();
-  if(!trimmed) return null;
-  const withProto = /^https?:\/\//i.test(trimmed) ? trimmed : 'https://' + trimmed;
+  const trimmed=String(raw||'').trim();
+  if(!trimmed)return null;
+  const withProto=/^https?:\/\//i.test(trimmed)?trimmed:'https://'+trimmed;
   try{
-    const u = new URL(withProto);
-    if(u.protocol !== 'https:' && u.protocol !== 'http:') return null;
-    const host = u.hostname.toLowerCase();
-    const isDriveHost =
-      host === 'drive.google.com' || host.endsWith('.drive.google.com') ||
-      host === 'docs.google.com' || host.endsWith('.docs.google.com') ||
-      host === 'sheets.google.com' || host === 'slides.google.com';
-    return { url: u.href, host, isDriveHost };
-  }catch(e){ return null; }
+    const u=new URL(withProto);
+    if(u.protocol!=='https:'&&u.protocol!=='http:')return null;
+    const host=u.hostname.toLowerCase();
+    const isDriveHost=
+      host==='drive.google.com'||host.endsWith('.drive.google.com')||
+      host==='docs.google.com'||host.endsWith('.docs.google.com')||
+      host==='sheets.google.com'||host==='slides.google.com';
+    return {url:u.href,host,isDriveHost};
+  }catch(e){return null}
 }
 
 function normAtt(item){
-  if(typeof item === 'string') return { type: 'image/jpeg', name: 'Imagem', data: item };
-  if(item?.url) return { type: 'drive/link', name: item.name || 'Link do Drive', url: item.url };
-  return { type: item?.type || 'image/jpeg', name: item?.name || 'Anexo', data: item?.data || '' };
+  if(typeof item==='string')return {type:'image/jpeg',name:'Imagem',data:item};
+  if(item?.url)return {type:'drive/link',name:item.name||'Link do Drive',url:item.url};
+  return {type:item?.type||'image/jpeg',name:item?.name||'Anexo',data:item?.data||''};
 }
-const isDriveAtt = item => Boolean(normAtt(item).url);
-const isPdfAtt = item => !isDriveAtt(item) && (normAtt(item).type === 'application/pdf' || /\.pdf$/i.test(normAtt(item).name));
+const isDriveAtt=item=>Boolean(normAtt(item).url);
+const isPdfAtt=item=>!isDriveAtt(item)&&(normAtt(item).type==='application/pdf'||/\.pdf$/i.test(normAtt(item).name));
 
-function openPdfData(dataUrl, name = 'documento.pdf'){
-  const blob = d2b(dataUrl);
-  const url = URL.createObjectURL(blob);
-  const win = window.open(url, '_blank', 'noopener');
-  if(!win) triggerDownload(name, blob, 'application/pdf');
-  setTimeout(() => URL.revokeObjectURL(url), 15000);
-}
-
-function openLoginModal(){
-  const dlg = $('#dl');
-  if(!dlg) return;
-  if(!dlg.open){
-    try{ dlg.showModal(); }catch(e){}
-  }
+function openPdfData(dataUrl,name='documento.pdf'){
+  const blob=d2b(dataUrl);
+  const url=URL.createObjectURL(blob);
+  const win=window.open(url,'_blank','noopener');
+  if(!win)triggerDownload(name,blob,'application/pdf');
+  setTimeout(()=>URL.revokeObjectURL(url),15000);
 }
 
-function drawLogin(err = '', busy = false){
-  const dlg = $('#dl');
-  if(!dlg) return;
-  dlg.innerHTML = `<form class="f" id="loginForm">
+/* ================= LOGIN & SINCRONIZAÇÃO NUVEM ================= */
+function drawLogin(err='',busy=false){
+  $('#dl').innerHTML=`<form class="f" id="loginForm">
     <h2>Acesso Privado</h2>
     <p class="sub" style="margin:0">Entre com seu e-mail e senha para carregar seus dados na nuvem.</p>
     <label>E-mail<input id="lemail" type="email" autocomplete="email" required placeholder="seu@email.com"></label>
     <label>Senha<input id="lpass" type="password" autocomplete="current-password" required placeholder="Sua senha"></label>
-    ${err ? `<p style="color:var(--bad);margin:0;font-size:13px;font-weight:600" role="alert">${esc(err)}</p>` : ''}
+    ${err?`<p style="color:var(--bad);margin:0;font-size:13px;font-weight:600" role="alert">${esc(err)}</p>`:''}
     <div class="acts">
-      <button class="btn pri" type="submit" ${busy ? 'disabled' : ''}>${busy ? 'Entrando...' : 'Entrar'}</button>
+      <button class="btn pri" type="submit" ${busy?'disabled':''}>${busy?'Entrando...':'Entrar'}</button>
     </div>
   </form>`;
-  setTimeout(() => $('#lemail')?.focus(), 20);
+  setTimeout(()=>$('#lemail')?.focus(),20);
 }
 
 function updateAuthUI(){
-  const logged = Boolean(currentUser);
-  document.body.classList.toggle('locked', !logged);
-  const dlg = $('#dl');
+  const logged=Boolean(currentUser);
+  document.body.classList.toggle('locked',!logged);
+  const dlg=$('#dl');
   if(!logged){
     drawLogin();
-    openLoginModal();
-  }else if(dlg?.open){
+    if(!dlg.open)dlg.showModal();
+  }else if(dlg.open){
     dlg.close();
   }
 }
 
 async function cloudPull(){
-  if(!currentUser || !supabase) return null;
-  setSyncStatus('busy', 'Buscando nuvem...');
-  try{
-    const { data, error } = await supabase.from('user_state').select('state,updated_at').eq('user_id', currentUser.id).maybeSingle();
-    if(error){ setSyncStatus('err', 'Erro ao sincronizar'); notify('Erro ao buscar dados da nuvem.'); return null; }
-    setSyncStatus('ok', 'Nuvem conectada');
-    return data?.state || null;
-  }catch(e){
-    setSyncStatus('err', 'Sem conexão');
-    return null;
-  }
+  if(!currentUser)return null;
+  setSyncStatus('busy','Buscando nuvem...');
+  const{data,error}=await supabase.from('user_state').select('state,updated_at').eq('user_id',currentUser.id).maybeSingle();
+  if(error){setSyncStatus('err','Erro ao sincronizar');notify('Erro ao buscar dados da nuvem.');return null}
+  setSyncStatus('ok','Nuvem conectada');
+  return data?.state||null;
 }
 
-async function cloudPush(stateSnapshot = S){
-  if(!currentUser || !supabase) return;
-  setSyncStatus('busy', 'Salvando na nuvem...');
-  try{
-    const { error } = await supabase.from('user_state').upsert(
-      { user_id: currentUser.id, state: stateSnapshot, updated_at: new Date().toISOString() },
-      { onConflict: 'user_id' }
-    );
-    if(error){ setSyncStatus('err', 'Falha ao salvar na nuvem'); notify('Erro ao salvar na nuvem: ' + error.message); }
-    else{ setSyncStatus('ok', 'Sincronizado'); }
-  }catch(e){
-    setSyncStatus('err', 'Falha ao enviar');
-  }
+async function cloudPush(){
+  if(!currentUser)return;
+  setSyncStatus('busy','Salvando na nuvem...');
+  const{error}=await supabase.from('user_state').upsert({user_id:currentUser.id,state:S,updated_at:new Date().toISOString()},{onConflict:'user_id'});
+  if(error){setSyncStatus('err','Falha ao salvar na nuvem');notify('Erro ao salvar na nuvem: '+error.message)}
+  else{setSyncStatus('ok','Sincronizado')}
 }
 
 async function syncAfterLogin(){
-  const localData = await loadLocal();
-  const cloudData = await cloudPull();
-  let pulledNewerCloud = false;
+  const localData=await loadLocal();
+  const cloudData=await cloudPull();
 
-  if(cloudData && Array.isArray(cloudData.subs)){
-    const localTs = localData?.updatedAt || 0;
-    const cloudTs = cloudData?.updatedAt || 0;
-    if(localData && Array.isArray(localData.subs) && localTs > cloudTs){
-      S = localData; mig(); await saveLocalOnly(); await cloudPush(S);
+  if(cloudData&&Array.isArray(cloudData.subs)){
+    const localTs=localData?.updatedAt||0;
+    const cloudTs=cloudData?.updatedAt||0;
+    if(localData&&Array.isArray(localData.subs)&&localTs>cloudTs){
+      S=localData;mig();await cloudPush();
     }else{
-      if(localData && Array.isArray(localData.subs) && cloudTs > localTs) pulledNewerCloud = true;
-      S = cloudData; mig(); await saveLocalOnly();
+      S=cloudData;mig();await saveLocalOnly();
     }
-  }else if(localData && Array.isArray(localData.subs)){
-    S = localData; mig(); await saveLocalOnly(); await cloudPush(S);
+  }else if(localData&&Array.isArray(localData.subs)){
+    S=localData;mig();await cloudPush();
   }else{
-    S = defaultState(); S.updatedAt = Date.now(); await saveLocalOnly(); await cloudPush(S);
+    S=defaultState();S.updatedAt=Date.now();await saveLocalOnly();await cloudPush();
   }
 
-  applyAcc(); applyTheme(); render();
-  if(pulledNewerCloud) notify('Dados atualizados com a versão mais recente da nuvem.');
+  applyAcc();applyTheme();render();
 }
 
-const idb = () => new Promise((res, rej) => {
+/* ================= CACHE LOCAL (INDEXEDDB) ================= */
+const idb=()=>new Promise((res,rej)=>{
   try{
-    const r = indexedDB.open('central_v2', 1);
-    r.onupgradeneeded = () => r.result.createObjectStore('kv');
-    r.onsuccess = () => res(r.result);
-    r.onerror = () => rej(r.error);
-  }catch(e){ rej(e); }
+    const r=indexedDB.open('central_v2',1);
+    r.onupgradeneeded=()=>r.result.createObjectStore('kv');
+    r.onsuccess=()=>res(r.result);
+    r.onerror=()=>rej(r.error);
+  }catch(e){rej(e)}
 });
 
-const localKey = () => currentUser ? 's_' + currentUser.id : 's_guest';
-const safetyKey = () => currentUser ? 'safety_' + currentUser.id : 'safety_guest';
+const localKey=()=>currentUser?'s_'+currentUser.id:'s_guest';
 
 async function loadLocal(){
   try{
-    const db = await idb();
-    return await new Promise(res => {
-      const q = db.transaction('kv').objectStore('kv').get(localKey());
-      q.onsuccess = () => res(q.result);
-      q.onerror = () => res(null);
+    const db=await idb();
+    return await new Promise(res=>{
+      const q=db.transaction('kv').objectStore('kv').get(localKey());
+      q.onsuccess=()=>res(q.result);
+      q.onerror=()=>res(null);
     });
-  }catch(e){ return null; }
-}
-
-async function loadSafetySnapshot(){
-  try{
-    const db = await idb();
-    return await new Promise(res => {
-      const q = db.transaction('kv').objectStore('kv').get(safetyKey());
-      q.onsuccess = () => res(q.result);
-      q.onerror = () => res(null);
-    });
-  }catch(e){ return null; }
+  }catch(e){return null}
 }
 
 async function saveLocalOnly(){
   try{
-    const db = await idb();
-    const tx = db.transaction('kv', 'readwrite');
-    const store = tx.objectStore('kv');
-    store.put(S, localKey());
-    if(S.subs?.length || S.tasks?.length || S.fin?.length || S.trades?.length){
-      store.put({ savedAt: Date.now(), data: S }, safetyKey());
-    }
+    const db=await idb();
+    db.transaction('kv','readwrite').objectStore('kv').put(S,localKey());
   }catch(e){}
 }
 
 let timerSave;
-async function flushSave(){
+function save(){
+  S.updatedAt=Date.now();
   clearTimeout(timerSave);
-  timerSave = null;
-  S.updatedAt = Date.now();
-  await saveLocalOnly();
-  await cloudPush(S);
+  timerSave=setTimeout(async()=>{
+    await saveLocalOnly();
+    await cloudPush();
+  },350);
 }
 
-function save({ immediate = false } = {}){
-  S.updatedAt = Date.now();
-  saveLocalOnly();
-  clearTimeout(timerSave);
-  if(immediate){ flushSave(); return; }
-  timerSave = setTimeout(() => { flushSave(); }, 300);
-}
-
-document.addEventListener('visibilitychange', () => {
-  if(document.visibilityState === 'hidden' && currentUser){ flushSave(); }
-});
-
-window.addEventListener('beforeunload', () => {
-  if(currentUser && (timerSave || syncState === 'busy')){
-    S.updatedAt = Date.now();
-    saveLocalOnly();
-  }
-});
-
-const isFin = s => /gasto|financ/i.test(s?.name || '');
-const isTrade = s => /theik$/i.test((s?.name || '').trim()) || /^projeto theik$/i.test((s?.name || '').trim());
-const isTaf = s => /teste\s*f[ií]sico|\btaf\b/i.test(s?.name || '');
+/* ================= DETECTORES DE MÓDULOS ================= */
+const isFin=s=>/gasto|financ/i.test(s?.name||'');
+const isTrade=s=>/theik$/i.test((s?.name||'').trim())||/^projeto theik$/i.test((s?.name||'').trim());
+const isTaf=s=>/teste\s*f[ií]sico|\btaf\b/i.test(s?.name||'');
 
 function defaultModeFor(s){
-  if(isTaf(s)) return 'taf';
-  if(isTrade(s)) return 'trades';
-  if(isFin(s)) return 'fin';
+  if(isTaf(s))return 'taf';
+  if(isTrade(s))return 'trades';
+  if(isFin(s))return 'fin';
   return 'tarefas';
 }
 
-const sub = id => S.subs.find(s => s.id === id) || { name: 'Geral', color: '#888', cats: [] };
-const pend = id => S.tasks.filter(t => !t.done && (!id || t.sub === id)).length;
+/* ================= LÓGICA PRINCIPAL ================= */
+const sub=id=>S.subs.find(s=>s.id===id)||{name:'Geral',color:'#888',cats:[]};
+const pend=id=>S.tasks.filter(t=>!t.done&&(!id||t.sub===id)).length;
 
 function shrink(f){
-  return new Promise(res => {
-    const r = new FileReader();
-    r.onload = () => {
-      const im = new Image();
-      im.onload = () => {
-        const k = Math.min(1, 900 / Math.max(im.width, im.height));
-        const c = document.createElement('canvas');
-        c.width = Math.max(1, Math.round(im.width * k));
-        c.height = Math.max(1, Math.round(im.height * k));
-        c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
-        res(c.toDataURL('image/jpeg', .72));
+  return new Promise(res=>{
+    const r=new FileReader();
+    r.onload=()=>{
+      const im=new Image();
+      im.onload=()=>{
+        const k=Math.min(1,900/Math.max(im.width,im.height));
+        const c=document.createElement('canvas');
+        c.width=Math.max(1,Math.round(im.width*k));
+        c.height=Math.max(1,Math.round(im.height*k));
+        c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+        res(c.toDataURL('image/jpeg',.72));
       };
-      im.onerror = () => res(null);
-      im.src = r.result;
+      im.onerror=()=>res(null);
+      im.src=r.result;
     };
-    r.onerror = () => res(null);
+    r.onerror=()=>res(null);
     r.readAsDataURL(f);
   });
 }
 
 async function processTaskAttachment(f){
-  const isPdf = f.type === 'application/pdf' || /\.pdf$/i.test(f.name);
+  const isPdf=f.type==='application/pdf'||/\.pdf$/i.test(f.name);
   if(isPdf){
-    if(f.size > 5242880){ notify('PDF acima de 5 MB: ' + f.name); return null; }
-    const data = await rd(f);
-    return data ? { type: 'application/pdf', name: f.name, data } : null;
+    if(f.size>5242880){notify('PDF acima de 5 MB: '+f.name);return null}
+    const data=await rd(f);
+    return data?{type:'application/pdf',name:f.name,data}:null;
   }
-  const imgData = await shrink(f);
-  return imgData ? { type: 'image/jpeg', name: f.name || 'Imagem', data: imgData } : null;
+  const imgData=await shrink(f);
+  return imgData?{type:'image/jpeg',name:f.name||'Imagem',data:imgData}:null;
 }
 
-const cmp = (a, b) => (a.date || '9') + (a.time || '99') < (b.date || '9') + (b.time || '99') ? -1 : 1;
+const cmp=(a,b)=>(a.date||'9')+(a.time||'99')<(b.date||'9')+(b.time||'99')?-1:1;
 
 function matchTask(t){
-  if(fstatus === 'open' && t.done) return false;
-  if(fstatus === 'done' && !t.done) return false;
+  if(fstatus==='open'&&t.done)return false;
+  if(fstatus==='done'&&!t.done)return false;
   if(qtext){
-    const q = qtext.toLowerCase();
-    const attMeta = (t.photos || []).flatMap(x => {
-      const a = normAtt(x);
-      return [a.name, a.url || ''];
+    const q=qtext.toLowerCase();
+    const attMeta=(t.photos||[]).flatMap(x=>{
+      const a=normAtt(x);
+      return [a.name,a.url||''];
     });
-    const hay = [t.title, t.note, t.cat, sub(t.sub).name, ...(t.subs || []).map(x => x.text), ...attMeta].join(' ').toLowerCase();
-    if(!hay.includes(q)) return false;
+    const hay=[t.title,t.note,t.cat,sub(t.sub).name,...(t.subs||[]).map(x=>x.text),...attMeta].join(' ').toLowerCase();
+    if(!hay.includes(q))return false;
   }
   return true;
 }
 
 function applyTheme(){
-  const th = S.theme || 'auto';
-  if(th === 'auto') document.documentElement.removeAttribute('data-theme');
-  else document.documentElement.setAttribute('data-theme', th);
+  const th=S.theme||'auto';
+  if(th==='auto')document.documentElement.removeAttribute('data-theme');
+  else document.documentElement.setAttribute('data-theme',th);
 }
 
+/* ================= HOME (VISÃO GERAL) ================= */
 function homeView(){
-  const lateTasks = S.tasks.filter(t => !t.done && t.date && t.date < TODAY);
-  const todayTasks = S.tasks.filter(t => !t.done && t.date === TODAY);
-  const openTotal = S.tasks.filter(t => !t.done).length;
+  const lateTasks=S.tasks.filter(t=>!t.done&&t.date&&t.date<TODAY);
+  const todayTasks=S.tasks.filter(t=>!t.done&&t.date===TODAY);
+  const openTotal=S.tasks.filter(t=>!t.done).length;
 
-  const E = (S.fin || []).filter(x => x.date.slice(0, 7) === CUR_MONTH);
-  const ent = E.filter(x => x.type === 'entrada').reduce((a, x) => a + x.val, 0);
-  const sai = E.filter(x => x.type === 'saida').reduce((a, x) => a + x.val, 0);
-  const sal = ent - sai;
+  const E=(S.fin||[]).filter(x=>x.date.slice(0,7)===CUR_MONTH);
+  const ent=E.filter(x=>x.type==='entrada').reduce((a,x)=>a+x.val,0);
+  const sai=E.filter(x=>x.type==='saida').reduce((a,x)=>a+x.val,0);
+  const sal=ent-sai;
 
-  const allTrades = S.trades || [];
-  const bancaIni = Number(S.bancaIni) || 0;
-  const acumTrades = allTrades.reduce((a, x) => a + x.val, 0);
-  const patWin = bancaIni + acumTrades;
-  const mesTrades = allTrades.filter(x => x.date.slice(0, 7) === CUR_MONTH).reduce((a, x) => a + x.val, 0);
+  const allTrades=S.trades||[];
+  const bancaIni=Number(S.bancaIni)||0;
+  const acumTrades=allTrades.reduce((a,x)=>a+x.val,0);
+  const patWin=bancaIni+acumTrades;
+  const mesTrades=allTrades.filter(x=>x.date.slice(0,7)===CUR_MONTH).reduce((a,x)=>a+x.val,0);
 
-  const tradeSub = S.subs.find(isTrade);
-  const finSub = S.subs.find(isFin);
-  const tafSub = S.subs.find(isTaf);
-  const focusList = [...lateTasks, ...todayTasks].sort(cmp).slice(0, 5);
+  const tradeSub=S.subs.find(isTrade);
+  const finSub=S.subs.find(isFin);
+  const tafSub=S.subs.find(isTaf);
+  const focusList=[...lateTasks,...todayTasks].sort(cmp).slice(0,5);
 
   return `
     <div class="head">
       <h1>Início</h1>
       <div class="tabs">
         <button class="tab" type="button" data-v="hoje">Ver Hoje</button>
-        ${tafSub ? `<button class="tab" type="button" data-v="${tafSub.id}" data-force-mode="taf">Teste Físico</button>` : ''}
-        ${finSub ? `<button class="tab" type="button" data-v="${finSub.id}" data-force-mode="fin">Financeiro</button>` : `<button class="tab" type="button" data-v="gastos">Gastos por mês</button>`}
-        ${tradeSub ? `<button class="tab" type="button" data-v="${tradeSub.id}" data-force-mode="trades">Trades WIN</button>` : ''}
+        ${tafSub?`<button class="tab" type="button" data-v="${tafSub.id}" data-force-mode="taf">Teste Físico</button>`:''}
+        ${finSub?`<button class="tab" type="button" data-v="${finSub.id}" data-force-mode="fin">Financeiro</button>`:`<button class="tab" type="button" data-v="gastos">Gastos por mês</button>`}
+        ${tradeSub?`<button class="tab" type="button" data-v="${tradeSub.id}" data-force-mode="trades">Trades WIN</button>`:''}
       </div>
     </div>
-    <p class="sub">Visão geral · ${new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+    <p class="sub">Visão geral · ${new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'})}</p>
 
     ${quick()}
 
     <div class="home-kpis">
       <button class="home-kpi" type="button" data-v="hoje">
         <span>Foco de hoje</span>
-        <b>${todayTasks.length} hoje · ${lateTasks.length} atrasada${lateTasks.length === 1 ? '' : 's'}</b>
-        <small>${openTotal} tarefa${openTotal === 1 ? '' : 's'} aberta${openTotal === 1 ? '' : 's'} no total</small>
+        <b>${todayTasks.length} hoje · ${lateTasks.length} atrasada${lateTasks.length===1?'':'s'}</b>
+        <small>${openTotal} tarefa${openTotal===1?'':'s'} aberta${openTotal===1?'':'s'} no total</small>
       </button>
 
-      <button class="home-kpi" type="button" data-v="${finSub ? finSub.id : 'gastos'}" ${finSub ? 'data-force-mode="fin"' : ''}>
+      <button class="home-kpi" type="button" data-v="${finSub?finSub.id:'gastos'}" ${finSub?'data-force-mode="fin"':''}>
         <span>Saldo do mês</span>
-        <b style="color:${sal < 0 ? 'var(--bad)' : 'var(--acc)'}">${brl(sal)}</b>
+        <b style="color:${sal<0?'var(--bad)':'var(--acc)'}">${brl(sal)}</b>
         <small>Entradas ${brl(ent)} · Saídas ${brl(sai)}</small>
       </button>
 
-      <button class="home-kpi" type="button" data-v="${tradeSub ? tradeSub.id : 'hoje'}" ${tradeSub ? 'data-force-mode="trades"' : ''}>
+      <button class="home-kpi" type="button" data-v="${tradeSub?tradeSub.id:'hoje'}" ${tradeSub?'data-force-mode="trades"':''}>
         <span>Patrimônio WIN</span>
-        <b style="color:${patWin >= bancaIni ? 'var(--ok)' : 'var(--bad)'}">${brl(patWin)}</b>
+        <b style="color:${patWin>=bancaIni?'var(--ok)':'var(--bad)'}">${brl(patWin)}</b>
         <small>Mês ${sbrl(mesTrades)} · Acumulado ${sbrl(acumTrades)}</small>
       </button>
     </div>
@@ -873,32 +807,32 @@ function homeView(){
     <div class="home-grid">
       <div class="pn" style="margin-bottom:0">
         <h3>Prioridades imediatas</h3>
-        ${focusList.length ? focusList.map(t => {
-          const isLate = t.date && t.date < TODAY;
-          return `<div class="task ${t.done ? 'done' : ''}" style="margin-bottom:8px">
-            <button class="chk" type="button" data-c="${t.id}" aria-label="Marcar como cumprida">${t.done ? '✓' : ''}</button>
-            <button class="tb" type="button" data-t="${t.id}">
+        ${focusList.length?focusList.map(t=>{
+          const isLate=t.date&&t.date<TODAY;
+          return `<div class="task ${t.done?'done':''}" style="margin-bottom:8px">
+            <button class="chk" data-c="${t.id}" aria-label="Marcar como cumprida">${t.done?'✓':''}</button>
+            <button class="tb" data-t="${t.id}">
               <div class="tt">${esc(t.title)}</div>
               <div class="meta">
                 <span class="chip"><i style="background:${sub(t.sub).color}"></i>${esc(sub(t.sub).name)}</span>
-                <span style="${isLate ? 'color:var(--bad);font-weight:600' : ''}">${fd(t.date)}</span>
-                ${t.time ? `<span>${t.time}</span>` : ''}
+                <span style="${isLate?'color:var(--bad);font-weight:600':''}">${fd(t.date)}</span>
+                ${t.time?`<span>${t.time}</span>`:''}
               </div>
             </button>
           </div>`;
         }).join('')
-        : '<div class="empty">Nenhuma tarefa pendente para hoje ou atrasada.</div>'}
+        :'<div class="empty">Nenhuma tarefa pendente para hoje ou atrasada.</div>'}
       </div>
 
       <div class="pn" style="margin-bottom:0">
         <h3>Assuntos</h3>
         <div class="stats" style="margin-bottom:0;grid-template-columns:repeat(auto-fill,minmax(175px,1fr))">
-          ${S.subs.map(s => {
-            const t = S.tasks.filter(x => x.sub === s.id), d = t.filter(x => x.done).length;
+          ${S.subs.map(s=>{
+            const t=S.tasks.filter(x=>x.sub===s.id),d=t.filter(x=>x.done).length;
             return `<button class="stat" type="button" data-v="${s.id}">
               <b>${esc(s.name)}</b>
               <span class="meta">${d} de ${t.length} concluídas</span>
-              <div class="bar"><i style="width:${t.length ? d / t.length * 100 : 0}%;background:${s.color}"></i></div>
+              <div class="bar"><i style="width:${t.length?d/t.length*100:0}%;background:${s.color}"></i></div>
             </button>`;
           }).join('')}
         </div>
@@ -907,198 +841,173 @@ function homeView(){
   `;
 }
 
-function hojeSubFilterBar(){
-  return `<div class="tabs" style="margin:0 0 14px;flex-wrap:wrap">
-    <button class="tab ${fsubHoje === '' ? 'on' : ''}" type="button" data-hsub="">Todos os assuntos</button>
-    ${S.subs.map(s => `<button class="tab ${fsubHoje === s.id ? 'on' : ''}" type="button" data-hsub="${s.id}">${esc(s.name)}</button>`).join('')}
-  </div>`;
-}
-
 function renderHojeTasks(){
-  const base = S.tasks.filter(t => !t.done && t.date && (!fsubHoje || t.sub === fsubHoje)).filter(matchTask);
-  const html = grp('Atrasadas', base.filter(t => t.date < TODAY), 1, 'late') +
-    grp('Hoje', base.filter(t => t.date === TODAY), 1) +
-    grp('Próximos dias', base.filter(t => t.date > TODAY), 1);
-  return html || '<div class="empty">Nenhuma tarefa com data encontrada para este filtro.</div>';
+  const base=S.tasks.filter(t=>!t.done&&t.date).filter(matchTask);
+  const html=grp('Atrasadas',base.filter(t=>t.date<TODAY),1,'late')+
+    grp('Hoje',base.filter(t=>t.date===TODAY),1)+
+    grp('Próximos dias',base.filter(t=>t.date>TODAY),1);
+  return html||'<div class="empty">Nenhuma tarefa com data encontrada para este filtro.</div>';
 }
 
 function renderSubjectTasks(id){
-  const T = S.tasks.filter(t => t.sub === id && (!fcat || t.cat === fcat) && matchTask(t));
-  if(!T.length) return '<div class="empty">Nenhuma tarefa por aqui. Digite acima e aperte Enter.</div>';
-  return grp('Atrasadas', T.filter(t => !t.done && t.date && t.date < TODAY), 0, 'late') +
-    grp('Hoje', T.filter(t => !t.done && t.date === TODAY), 0) +
-    grp('Próximos', T.filter(t => !t.done && t.date > TODAY), 0) +
-    grp('Sem data', T.filter(t => !t.done && !t.date), 0) +
-    grp('Concluídas', T.filter(t => t.done), 0);
+  const T=S.tasks.filter(t=>t.sub===id&&(!fcat||t.cat===fcat)&&matchTask(t));
+  if(!T.length)return '<div class="empty">Nenhuma tarefa por aqui. Digite acima e aperte Enter.</div>';
+  return grp('Atrasadas',T.filter(t=>!t.done&&t.date&&t.date<TODAY),0,'late')+
+    grp('Hoje',T.filter(t=>!t.done&&t.date===TODAY),0)+
+    grp('Próximos',T.filter(t=>!t.done&&t.date>TODAY),0)+
+    grp('Sem data',T.filter(t=>!t.done&&!t.date),0)+
+    grp('Concluídas',T.filter(t=>t.done),0);
 }
 
 function render(){
   applyTheme();
-  const side = $('#side'), m = $('#main');
-  if(!side || !m) return;
+  $('#side').innerHTML=
+    '<div class="brand"><span>Central</span><div class="theme-bar" role="group" aria-label="Tema">'+
+    ['auto','light','dark'].map(t=>`<button class="${(S.theme||'auto')===t?'on':''}" data-th="${t}">${t==='auto'?'Auto':t==='light'?'Claro':'Escuro'}</button>`).join('')+
+    '</div></div>'+
+    `<div class="sync-badge"><span class="sync-dot ${syncState==='busy'?'busy':syncState==='err'?'err':''}"></span><span class="sync-txt">${esc(syncLabel)}</span></div>`+
+    `<button class="nav ${view==='inicio'?'on':''}" data-v="inicio"><span class="dot" style="background:var(--ok)"></span>Início</button>`+
+    `<button class="nav ${view==='hoje'?'on':''}" data-v="hoje"><span class="dot" style="background:var(--acc)"></span>Hoje<span class="n">${S.tasks.filter(t=>!t.done&&t.date&&t.date<=TODAY).length}</span></button>`+
+    S.subs.map(s=>`<button class="nav ${view===s.id?'on':''}" data-v="${s.id}"><span class="dot" style="background:${s.color}"></span>${esc(s.name)}<span class="n">${pend(s.id)}</span></button>`).join('')+
+    `<button class="nav ${view==='gastos'?'on':''}" data-v="gastos"><span class="dot" style="background:var(--mute)"></span>Gastos por mês</button>`+
+    '<div class="side-sep"></div>'+
+    '<button class="ghost" id="ns">+ Novo assunto</button>'+
+    '<button class="ghost" id="pz">Personalizar cores</button>'+
+    '<button class="ghost" id="syncnow">Sincronizar agora</button>'+
+    '<button class="ghost" id="bk">Backup dos dados</button>'+
+    '<button class="ghost" id="logoutbtn" style="color:var(--bad)">Sair da conta</button>';
 
-  side.innerHTML =
-    '<div class="brand"><span>Central</span><div class="theme-bar" role="group" aria-label="Tema">' +
-    ['auto', 'light', 'dark'].map(t => `<button type="button" class="${(S.theme || 'auto') === t ? 'on' : ''}" data-th="${t}">${t === 'auto' ? 'Auto' : t === 'light' ? 'Claro' : 'Escuro'}</button>`).join('') +
-    '</div></div>' +
-    `<div class="sync-badge"><span class="sync-dot ${syncState === 'busy' ? 'busy' : syncState === 'err' ? 'err' : ''}"></span><span class="sync-txt">${esc(syncLabel)}</span></div>` +
-    `<button type="button" class="nav ${view === 'inicio' ? 'on' : ''}" data-v="inicio"><span class="dot" style="background:var(--ok)"></span>Início</button>` +
-    `<button type="button" class="nav ${view === 'hoje' ? 'on' : ''}" data-v="hoje"><span class="dot" style="background:var(--acc)"></span>Hoje<span class="n">${S.tasks.filter(t => !t.done && t.date && t.date <= TODAY).length}</span></button>` +
-    S.subs.map(s => `<button type="button" class="nav ${view === s.id ? 'on' : ''}" data-v="${s.id}"><span class="dot" style="background:${s.color}"></span>${esc(s.name)}<span class="n">${pend(s.id)}</span></button>`).join('') +
-    `<button type="button" class="nav ${view === 'gastos' ? 'on' : ''}" data-v="gastos"><span class="dot" style="background:var(--mute)"></span>Gastos por mês</button>` +
-    '<div class="side-sep"></div>' +
-    '<button type="button" class="ghost" id="ns">+ Novo assunto</button>' +
-    '<button type="button" class="ghost" id="pz">Personalizar cores</button>' +
-    '<button type="button" class="ghost" id="syncnow">Sincronizar agora</button>' +
-    '<button type="button" class="ghost" id="bk">Backup dos dados</button>' +
-    '<button type="button" class="ghost" id="logoutbtn" style="color:var(--bad)">Sair da conta</button>';
-
-  if(view === 'inicio'){
-    m.innerHTML = homeView();
-  }else if(view === 'gastos'){
-    m.innerHTML = gastos();
-  }else if(view === 'hoje'){
-    m.innerHTML =
-      `<div class="head"><h1>Hoje</h1></div><p class="sub">${new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}</p>` +
-      quick() + hojeSubFilterBar() + filterBar(false) +
-      '<div class="stats">' + S.subs.map(s => {
-        const t = S.tasks.filter(x => x.sub === s.id), d = t.filter(x => x.done).length;
-        return `<button type="button" class="stat" data-v="${s.id}"><b>${esc(s.name)}</b><span class="meta">${d} de ${t.length} concluídas</span><div class="bar"><i style="width:${t.length ? d / t.length * 100 : 0}%;background:${s.color}"></i></div></button>`;
-      }).join('') + '</div>' +
+  const m=$('#main');
+  if(view==='inicio'){
+    m.innerHTML=homeView();
+  }else if(view==='gastos'){
+    m.innerHTML=gastos();
+  }else if(view==='hoje'){
+    m.innerHTML=
+      `<div class="head"><h1>Hoje</h1></div><p class="sub">${new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'})}</p>`+
+      quick()+filterBar(false)+
+      '<div class="stats">'+S.subs.map(s=>{
+        const t=S.tasks.filter(x=>x.sub===s.id),d=t.filter(x=>x.done).length;
+        return `<button class="stat" data-v="${s.id}"><b>${esc(s.name)}</b><span class="meta">${d} de ${t.length} concluídas</span><div class="bar"><i style="width:${t.length?d/t.length*100:0}%;background:${s.color}"></i></div></button>`;
+      }).join('')+'</div>'+
       `<div id="taskFeed">${renderHojeTasks()}</div>`;
   }else{
-    const s = sub(view);
-    const T = S.tasks.filter(t => t.sub === view);
-    const tot = T.reduce((a, t) => a + (Number(t.val) || 0), 0);
-    m.innerHTML =
-      `<div class="head"><span class="dot" style="width:16px;height:16px;border-radius:5px;background:${s.color};margin-bottom:6px"></span><h1>${esc(s.name)}</h1>` +
-      `<div class="tabs">` +
-      `${isTaf(s) ? `<button type="button" class="tab ${mode === 'taf' ? 'on' : ''}" data-m="taf">Teste Físico</button>` : ''}` +
-      `${isTrade(s) ? `<button type="button" class="tab ${mode === 'trades' ? 'on' : ''}" data-m="trades">Trades WIN</button>` : ''}` +
-      `<button type="button" class="tab ${mode === 'tarefas' ? 'on' : ''}" data-m="tarefas">Tarefas</button>` +
-      `<button type="button" class="tab ${mode === 'arquivos' ? 'on' : ''}" data-m="arquivos">Arquivos</button>` +
-      `${isFin(s) ? `<button type="button" class="tab ${mode === 'fin' ? 'on' : ''}" data-m="fin">Financeiro</button>` : ''}` +
-      `<button type="button" class="tab" id="es">Editar</button></div></div>` +
-      `<p class="sub">${T.filter(t => t.done).length} de ${T.length} concluídas${tot ? ' · Total ' + brl(tot) : ''}</p>`;
+    const s=sub(view);
+    const T=S.tasks.filter(t=>t.sub===view);
+    const tot=T.reduce((a,t)=>a+(Number(t.val)||0),0);
+    m.innerHTML=
+      `<div class="head"><span class="dot" style="width:16px;height:16px;border-radius:5px;background:${s.color};margin-bottom:6px"></span><h1>${esc(s.name)}</h1>`+
+      `<div class="tabs">`+
+      `${isTaf(s)?`<button class="tab ${mode==='taf'?'on':''}" data-m="taf">Teste Físico</button>`:''}`+
+      `${isTrade(s)?`<button class="tab ${mode==='trades'?'on':''}" data-m="trades">Trades WIN</button>`:''}`+
+      `<button class="tab ${mode==='tarefas'?'on':''}" data-m="tarefas">Tarefas</button>`+
+      `<button class="tab ${mode==='arquivos'?'on':''}" data-m="arquivos">Arquivos</button>`+
+      `${isFin(s)?`<button class="tab ${mode==='fin'?'on':''}" data-m="fin">Financeiro</button>`:''}`+
+      `<button class="tab" id="es">Editar</button></div></div>`+
+      `<p class="sub">${T.filter(t=>t.done).length} de ${T.length} concluídas${tot?' · Total '+brl(tot):''}</p>`;
 
-    if(mode === 'taf'){
-      m.innerHTML += tafView();
-    }else if(mode === 'trades'){
-      m.innerHTML += tradesView();
-    }else if(mode === 'fin'){
-      m.innerHTML += finView();
-    }else if(mode === 'arquivos'){
-      m.innerHTML += filesView(view);
+    if(mode==='taf'){
+      m.innerHTML+=tafView();
+    }else if(mode==='trades'){
+      m.innerHTML+=tradesView();
+    }else if(mode==='fin'){
+      m.innerHTML+=finView();
+    }else if(mode==='arquivos'){
+      m.innerHTML+=filesView(view);
     }else{
-      m.innerHTML += catbar(s) + quick() + filterBar(true) + `<div id="taskFeed">${renderSubjectTasks(view)}</div>`;
+      m.innerHTML+=catbar(s)+quick()+filterBar(true)+`<div id="taskFeed">${renderSubjectTasks(view)}</div>`;
     }
   }
 }
 
-const quick = () => `<div class="quick"><input id="q" value="${esc(qtext)}" placeholder="${view === 'hoje' || view === 'inicio' ? 'Nova tarefa para hoje' : 'Nova tarefa'}" aria-label="Nova tarefa"><button type="button" class="btn pri" id="qa">Adicionar</button></div>`;
+const quick=()=>`<div class="quick"><input id="q" value="${esc(qtext)}" placeholder="${view==='hoje'||view==='inicio'?'Nova tarefa para hoje':'Nova tarefa'}" aria-label="Nova tarefa"><button class="btn pri" id="qa">Adicionar</button></div>`;
 
 function filterBar(showStatus){
   return `<div class="toolbar">
     <input id="search" type="search" value="${esc(qtext)}" placeholder="Buscar por título, anotação, categoria, anexo, link do Drive ou subtarefa..." aria-label="Buscar tarefas">
-    ${showStatus ? `<div class="tabs" style="margin-left:0">
-      <button type="button" class="tab ${fstatus === 'all' ? 'on' : ''}" data-st="all">Todas</button>
-      <button type="button" class="tab ${fstatus === 'open' ? 'on' : ''}" data-st="open">Pendentes</button>
-      <button type="button" class="tab ${fstatus === 'done' ? 'on' : ''}" data-st="done">Concluídas</button>
-    </div>` : ''}
+    ${showStatus?`<div class="tabs" style="margin-left:0">
+      <button class="tab ${fstatus==='all'?'on':''}" data-st="all">Todas</button>
+      <button class="tab ${fstatus==='open'?'on':''}" data-st="open">Pendentes</button>
+      <button class="tab ${fstatus==='done'?'on':''}" data-st="done">Concluídas</button>
+    </div>`:''}
   </div>`;
 }
 
 function renderTaskAttThumbs(photos){
-  const list = (photos || []).slice(0, 4).map(normAtt);
-  if(!list.length) return '';
-  return '<div class="th">' + list.map(a => {
-    if(isDriveAtt(a)) return `<span class="pdf-chip" title="${esc(a.name)} · ${esc(a.url)}"><span class="drive-badge">DRIVE</span><span>${esc(a.name)}</span></span>`;
-    if(isPdfAtt(a)) return `<span class="pdf-chip" title="${esc(a.name)}"><span class="pdf-badge">PDF</span><span>${esc(a.name)}</span></span>`;
+  const list=(photos||[]).slice(0,4).map(normAtt);
+  if(!list.length)return '';
+  return '<div class="th">'+list.map(a=>{
+    if(isDriveAtt(a))return `<span class="pdf-chip" title="${esc(a.name)} · ${esc(a.url)}"><span class="drive-badge">DRIVE</span><span>${esc(a.name)}</span></span>`;
+    if(isPdfAtt(a))return `<span class="pdf-chip" title="${esc(a.name)}"><span class="pdf-badge">PDF</span><span>${esc(a.name)}</span></span>`;
     return `<img src="${a.data}" alt="${esc(a.name)}">`;
-  }).join('') + '</div>';
+  }).join('')+'</div>';
 }
 
-function grp(n, L, showSub, cls = ''){
-  if(!L.length) return '';
-  return `<div class="grp ${cls}"><h3>${n} (${L.length})</h3>` + L.sort(cmp).map(t => {
-    const subs = t.subs || [];
-    const subDone = subs.filter(x => x.done).length;
-    const showDateAct = !t.done && t.date !== TODAY;
-    const showTomAct = !t.done && t.date !== TOMORROW;
-    return `<div class="task ${t.done ? 'done' : ''}">
-      <button type="button" class="chk" data-c="${t.id}" aria-label="Marcar como cumprida">${t.done ? '✓' : ''}</button>
-      <div class="tb">
-        <button type="button" class="tb" data-t="${t.id}">
-          <div class="tt">${esc(t.title)}</div>
-          <div class="meta">
-            ${showSub ? `<span class="chip"><i style="background:${sub(t.sub).color}"></i>${esc(sub(t.sub).name)}</span>` : ''}
-            ${t.date && n !== 'Hoje' ? `<span>${fd(t.date)}</span>` : ''}
-            ${t.cat ? `<span class="pill-tag">#${esc(t.cat)}</span>` : ''}
-            ${t.time ? `<span>${t.time}</span>` : ''}
-            ${Number(t.val) > 0 ? `<span>${brl(t.val)}</span>` : ''}
-            ${subs.length ? `<span>✓ ${subDone}/${subs.length}</span>` : ''}
-            ${t.note ? `<span>${esc(t.note.slice(0, 65))}</span>` : ''}
-          </div>
-        </button>
-        ${subs.length ? `<div class="sublist">${subs.map((x, sidx) => `<div class="subitem ${x.done ? 'ok' : ''}">
-          <button class="subtoggle" type="button" data-qsub="${t.id}|${sidx}" aria-label="Alternar subtarefa ${esc(x.text)}">
-            <span>${x.done ? '☑' : '☐'}</span>
-            <span>${esc(x.text)}</span>
-          </button>
-        </div>`).join('')}</div>` : ''}
-        ${renderTaskAttThumbs(t.photos)}
-        <div class="task-quick-acts">
-          ${showDateAct ? `<button class="btn sm" type="button" data-setdate="${t.id}|${TODAY}">Hoje</button>` : ''}
-          ${showTomAct ? `<button class="btn sm" type="button" data-setdate="${t.id}|${TOMORROW}">Amanhã</button>` : ''}
-          <button class="btn sm" type="button" data-dup="${t.id}">Duplicar</button>
+function grp(n,L,showSub,cls=''){
+  if(!L.length)return'';
+  return `<div class="grp ${cls}"><h3>${n} (${L.length})</h3>`+L.sort(cmp).map(t=>{
+    const subs=t.subs||[];
+    const subDone=subs.filter(x=>x.done).length;
+    return `<div class="task ${t.done?'done':''}">
+      <button class="chk" data-c="${t.id}" aria-label="Marcar como cumprida">${t.done?'✓':''}</button>
+      <button class="tb" data-t="${t.id}">
+        <div class="tt">${esc(t.title)}</div>
+        <div class="meta">
+          ${showSub?`<span class="chip"><i style="background:${sub(t.sub).color}"></i>${esc(sub(t.sub).name)}</span>`:''}
+          ${t.date&&n!=='Hoje'?`<span>${fd(t.date)}</span>`:''}
+          ${t.cat?`<span class="pill-tag">#${esc(t.cat)}</span>`:''}
+          ${t.time?`<span>${t.time}</span>`:''}
+          ${Number(t.val)>0?`<span>${brl(t.val)}</span>`:''}
+          ${subs.length?`<span>✓ ${subDone}/${subs.length}</span>`:''}
+          ${t.note?`<span>${esc(t.note.slice(0,65))}</span>`:''}
         </div>
-      </div>
+        ${subs.length?`<div class="sublist">${subs.slice(0,4).map(x=>`<div class="subitem ${x.done?'ok':''}"><span>${x.done?'☑':'☐'}</span><span>${esc(x.text)}</span></div>`).join('')}${subs.length>4?`<div class="subitem">+${subs.length-4} etapa(s)</div>`:''}</div>`:''}
+        ${renderTaskAttThumbs(t.photos)}
+      </button>
     </div>`;
-  }).join('') + '</div>';
+  }).join('')+'</div>';
 }
 
 function addQuick(){
-  const i = $('#q'), v = i?.value.trim();
-  if(!v) return;
-  const forToday = view === 'hoje' || view === 'inicio';
+  const i=$('#q'),v=i.value.trim();
+  if(!v)return;
+  const forToday=view==='hoje'||view==='inicio';
   S.tasks.push({
-    id: uid(), sub: forToday ? (fsubHoje || S.subs[0]?.id || '') : view, title: v,
-    date: forToday ? TODAY : '', time: '', note: '', val: '',
-    cat: forToday ? '' : fcat, done: false, photos: [], subs: []
+    id:uid(),sub:forToday?(S.subs[0]?.id||''):view,title:v,
+    date:forToday?TODAY:'',time:'',note:'',val:'',
+    cat:forToday?'':fcat,done:false,photos:[],subs:[]
   });
-  qtext = '';
-  save(); render(); notify('Tarefa adicionada.'); $('#q')?.focus();
+  qtext='';
+  save();render();notify('Tarefa adicionada.');$('#q')?.focus();
 }
 
 function addDriveLinkToTask(){
-  const urlInp = $('#tdriveurl');
-  const nameInp = $('#tdrivename');
-  const parsed = parseDriveUrl(urlInp?.value);
-  if(!parsed){ urlInp?.focus(); notify('Cole um link válido do Google Drive.'); return; }
-  const label = (nameInp?.value || '').trim() || (parsed.isDriveHost ? 'Arquivo no Google Drive' : parsed.host);
+  const urlInp=$('#tdriveurl');
+  const nameInp=$('#tdrivename');
+  const parsed=parseDriveUrl(urlInp?.value);
+  if(!parsed){urlInp?.focus();notify('Cole um link válido do Google Drive.');return}
+  const label=(nameInp?.value||'').trim()||(parsed.isDriveHost?'Arquivo no Google Drive':parsed.host);
   grab();
-  cur.photos.push({ type: 'drive/link', name: label, url: parsed.url });
+  cur.photos.push({type:'drive/link',name:label,url:parsed.url});
   drawT();
   notify('Link do Drive anexado à tarefa.');
 }
 
 function openT(id){
-  const t = S.tasks.find(x => x.id === id);
-  if(!t) return;
-  cur = JSON.parse(JSON.stringify(t));
-  cur.subs = cur.subs || [];
-  cur.photos = (cur.photos || []).map(normAtt);
-  cur.isNew = false; delArm = false; drawT(); $('#dt')?.showModal();
+  const t=S.tasks.find(x=>x.id===id);
+  if(!t)return;
+  cur=JSON.parse(JSON.stringify(t));
+  cur.subs=cur.subs||[];
+  cur.photos=(cur.photos||[]).map(normAtt);
+  cur.isNew=false;delArm=false;drawT();$('#dt').showModal();
 }
 
 function drawT(){
-  const dlg = $('#dt');
-  if(!dlg || !cur) return;
-  dlg.innerHTML = `<div class="f">
+  $('#dt').innerHTML=`<div class="f">
     <h2>Editar tarefa</h2>
     <label>O que fazer<input id="tt" value="${esc(cur.title)}"></label>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
-      <label>Assunto<select id="ts">${S.subs.map(s => `<option value="${s.id}" ${s.id === cur.sub ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select></label>
+      <label>Assunto<select id="ts">${S.subs.map(s=>`<option value="${s.id}" ${s.id===cur.sub?'selected':''}>${esc(s.name)}</option>`).join('')}</select></label>
       <label>Categoria<select id="tc">${catOpts()}</select></label>
     </div>
     <div class="row">
@@ -1113,12 +1022,12 @@ function drawT(){
         <button class="btn" type="button" id="subadd">+</button>
       </div>
       <div style="display:grid;gap:6px">
-        ${(cur.subs || []).map((x, idx) => `<div style="display:flex;align-items:center;gap:8px;background:var(--panel-2);padding:6px 10px;border-radius:9px">
+        ${(cur.subs||[]).map((x,idx)=>`<div style="display:flex;align-items:center;gap:8px;background:var(--panel-2);padding:6px 10px;border-radius:9px">
           <label class="chk-row" style="flex:1;margin:0;color:var(--ink)">
-            <input type="checkbox" data-subchk="${idx}" ${x.done ? 'checked' : ''}>
-            <span style="${x.done ? 'text-decoration:line-through;opacity:.6' : ''}">${esc(x.text)}</span>
+            <input type="checkbox" data-subchk="${idx}" ${x.done?'checked':''}>
+            <span style="${x.done?'text-decoration:line-through;opacity:.6':''}">${esc(x.text)}</span>
           </label>
-          <button class="btn bad sm" type="button" data-subrm="${idx}" aria-label="Remover etapa">×</button>
+          <button class="btn bad" type="button" data-subrm="${idx}" style="min-height:28px;padding:2px 8px;font-size:12px" aria-label="Remover etapa">×</button>
         </div>`).join('')}
       </div>
     </div>
@@ -1132,8 +1041,8 @@ function drawT(){
       </div>
     </div>
     <label>Fotos ou PDFs locais (PDF até 5 MB)<input type="file" id="tf" accept="image/*,application/pdf,.pdf" multiple></label>
-    <div class="pv">${(cur.photos || []).map((raw, i) => {
-      const a = normAtt(raw);
+    <div class="pv">${(cur.photos||[]).map((raw,i)=>{
+      const a=normAtt(raw);
       if(isDriveAtt(a)){
         return `<div>
           <div class="pv-pdf" title="${esc(a.name)} · ${esc(a.url)}">
@@ -1157,7 +1066,7 @@ function drawT(){
       return `<div><img src="${a.data}" alt="${esc(a.name)}"><button type="button" data-rp="${i}" aria-label="Remover anexo">×</button></div>`;
     }).join('')}</div>
     <div class="acts">
-      <button class="btn bad" type="button" id="tdel">${delArm ? 'Confirmar exclusão' : 'Excluir'}</button>
+      <button class="btn bad" type="button" id="tdel">${delArm?'Confirmar exclusão':'Excluir'}</button>
       <button class="btn" type="button" id="tx">Cancelar</button>
       <button class="btn pri" type="button" id="tsv">Salvar</button>
     </div>
@@ -1165,50 +1074,46 @@ function drawT(){
 }
 
 function grab(){
-  if(!cur || !$('#tt')) return;
-  cur.title = $('#tt').value.trim() || 'Sem título';
-  cur.cat = $('#tc') ? $('#tc').value : cur.cat;
-  cur.sub = $('#ts').value;
-  cur.date = $('#td').value;
-  cur.time = $('#th').value;
-  cur.val = $('#tv').value;
-  cur.note = $('#tn').value;
+  if(!cur||!$('#tt'))return;
+  cur.title=$('#tt').value.trim()||'Sem título';
+  cur.cat=$('#tc')?$('#tc').value:cur.cat;
+  cur.sub=$('#ts').value;
+  cur.date=$('#td').value;
+  cur.time=$('#th').value;
+  cur.val=$('#tv').value;
+  cur.note=$('#tn').value;
 }
 
 function grabSub(){
-  if(!csub || !$('#sn')) return;
-  csub.name = $('#sn').value;
-  csub.cats = csub.cats || [];
+  if(!csub||!$('#sn'))return;
+  csub.name=$('#sn').value;
+  csub.cats=csub.cats||[];
 }
 
 function addSubCat(){
   grabSub();
-  const inp = $('#scatnew');
-  const val = (inp?.value || '').trim();
-  if(!val) return;
-  if(!csub.cats.some(c => c.toLowerCase() === val.toLowerCase())){
+  const inp=$('#scatnew');
+  const val=(inp?.value||'').trim();
+  if(!val)return;
+  if(!csub.cats.some(c=>c.toLowerCase()===val.toLowerCase())){
     csub.cats.push(val);
   }
   drawS();
   $('#scatnew')?.focus();
 }
 
-function openS(s, focusCat = false){
-  csub = s ? { ...s, cats: [...(s.cats || [])] } : { id: uid(), name: '', color: COL[S.subs.length % COL.length], cats: [], isNew: true };
-  delArm = false;
+function openS(s,focusCat=false){
+  csub=s?{...s,cats:[...(s.cats||[])]}:{id:uid(),name:'',color:COL[S.subs.length%COL.length],cats:[],isNew:true};
+  delArm=false;
   drawS();
-  if(!$('#ds')?.open) $('#ds')?.showModal();
-  if(focusCat) setTimeout(() => $('#scatnew')?.focus(), 20);
+  if(!$('#ds').open)$('#ds').showModal();
+  if(focusCat)setTimeout(()=>$('#scatnew')?.focus(),20);
 }
 
 function drawS(){
-  const dlg = $('#ds');
-  if(!dlg || !csub) return;
-  csub.cats = csub.cats || [];
-  const tCount = !csub.isNew ? S.tasks.filter(t => t.sub === csub.id).length : 0;
-  const fCount = !csub.isNew ? S.files.filter(f => f.sub === csub.id).length : 0;
-  dlg.innerHTML = `<div class="f">
-    <h2>${csub.isNew ? 'Novo assunto' : 'Editar assunto'}</h2>
+  csub.cats=csub.cats||[];
+  $('#ds').innerHTML=`<div class="f">
+    <h2>${csub.isNew?'Novo assunto':'Editar assunto'}</h2>
     <label>Nome<input id="sn" value="${esc(csub.name)}" placeholder="Ex: Polícia Militar"></label>
     <div>
       <label style="margin-bottom:6px">Categorias do assunto</label>
@@ -1218,7 +1123,7 @@ function drawS(){
       </div>
       <div style="display:flex;gap:6px;flex-wrap:wrap">
         ${csub.cats.length
-          ? csub.cats.map((cat, idx) => `<span class="pill-tag" style="display:inline-flex;align-items:center;gap:6px;padding:4px 9px">
+          ? csub.cats.map((cat,idx)=>`<span class="pill-tag" style="display:inline-flex;align-items:center;gap:6px;padding:4px 9px">
               <span>${esc(cat)}</span>
               <button type="button" data-catrm="${idx}" aria-label="Remover ${esc(cat)}" style="border:0;background:none;color:var(--bad);font-weight:700;padding:0;line-height:1">×</button>
             </span>`).join('')
@@ -1226,383 +1131,330 @@ function drawS(){
         }
       </div>
     </div>
-    <div class="sw">${PAL.map(c => `<button type="button" data-sc="${c}" class="${c === csub.color ? 'on' : ''}" style="background:${c}" aria-label="Cor ${c}"></button>`).join('')}</div>
-    ${delArm ? `<p style="color:var(--bad);margin:0;font-size:13px;font-weight:600">Isso excluirá ${tCount} tarefa(s) e ${fCount} arquivo(s)/link(s) deste assunto. Clique novamente para confirmar.</p>` : ''}
+    <div class="sw">${PAL.map(c=>`<button type="button" data-sc="${c}" class="${c===csub.color?'on':''}" style="background:${c}" aria-label="Cor ${c}"></button>`).join('')}</div>
     <div class="acts">
-      ${csub.isNew ? '' : `<button class="btn bad" type="button" id="sdel">${delArm ? `Confirmar (${tCount}t · ${fCount}a)` : 'Excluir'}</button>`}
+      ${csub.isNew?'':`<button class="btn bad" type="button" id="sdel">${delArm?'Confirmar: apaga tarefas e arquivos':'Excluir'}</button>`}
       <button class="btn" type="button" id="sx">Cancelar</button>
       <button class="btn pri" type="button" id="ssv">Salvar</button>
     </div>
   </div>`;
 }
 
-['dt', 'ds', 'dk', 'dv'].forEach(id => {
-  const dlg = $('#' + id);
-  if(dlg) dlg.addEventListener('click', e => { if(e.target === dlg) dlg.close(); });
+['dt','ds','dk','dv'].forEach(id=>{
+  const dlg=$('#'+id);
+  dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()});
 });
 
-$('#dl')?.addEventListener('cancel', e => { if(!currentUser) e.preventDefault(); });
+$('#dl').addEventListener('cancel',e=>{if(!currentUser)e.preventDefault()});
 
-document.addEventListener('submit', async e => {
-  if(e.target?.id === 'loginForm'){
+document.addEventListener('submit',async e=>{
+  if(e.target.id==='loginForm'){
     e.preventDefault();
-    if(!supabase){ drawLogin('Serviço de autenticação indisponível no momento.', false); return; }
-    const email = $('#lemail')?.value.trim() || '';
-    const password = $('#lpass')?.value || '';
-    drawLogin('', true);
-    try{
-      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-      if(error || !data?.user){ drawLogin('E-mail ou senha inválidos.', false); return; }
-      currentUser = data.user;
-      updateAuthUI();
-      await syncAfterLogin();
-      notify('Bem-vindo de volta!');
-    }catch(err){
-      drawLogin('Erro de conexão ao tentar entrar.', false);
-    }
+    const email=$('#lemail').value.trim();
+    const password=$('#lpass').value;
+    drawLogin('',true);
+    const{data,error}=await supabase.auth.signInWithPassword({email,password});
+    if(error){drawLogin('E-mail ou senha inválidos.',false);return}
+    currentUser=data.user;
+    updateAuthUI();
+    await syncAfterLogin();
+    notify('Bem-vindo de volta!');
   }
 });
 
-document.addEventListener('click', async e => {
-  const g = a => e.target.closest('[' + a + ']');
-  const btnId = e.target.closest('button,a')?.id || e.target.id;
+document.addEventListener('click',async e=>{
+  const g=a=>e.target.closest('['+a+']'),id=e.target.id;
 
-  if(btnId === 'logoutbtn'){
-    await flushSave();
-    try{ await supabase?.auth.signOut(); }catch(err){}
-    currentUser = null; S = defaultState(); updateAuthUI(); notify('Sessão encerrada.');
+  if(id==='logoutbtn'){
+    await supabase.auth.signOut();
+    currentUser=null;S=defaultState();updateAuthUI();notify('Sessão encerrada.');
   }
-  else if(btnId === 'syncnow'){ await flushSave(); await syncAfterLogin(); notify('Sincronização concluída!'); }
-  else if(btnId === 'restoreSafety'){
-    const snap = await loadSafetySnapshot();
-    if(!snap?.data || !Array.isArray(snap.data.subs)){ notify('Nenhum snapshot automático disponível.'); return; }
-    S = snap.data; mig(); applyAcc(); applyTheme(); save({ immediate: true }); view = 'inicio'; render();
-    notify('Snapshot automático restaurado!');
-  }
-  else if(g('data-tafadd')){ addTafEntry(g('data-tafadd').dataset.tafadd); }
+  else if(id==='syncnow'){await syncAfterLogin();notify('Sincronização concluída!')}
+  else if(g('data-tafadd')){addTafEntry(g('data-tafadd').dataset.tafadd)}
   else if(g('data-tafdel')){
-    const b = g('data-tafdel'), tid = b.dataset.tafdel;
-    if(b.dataset.arm){ S.tafLogs = S.tafLogs.filter(x => x.id !== tid); save({ immediate: true }); render(); notify('Registro removido.'); }
-    else{ b.dataset.arm = 1; b.textContent = 'Confirmar'; }
+    const b=g('data-tafdel'),tid=b.dataset.tafdel;
+    if(b.dataset.arm){S.tafLogs=S.tafLogs.filter(x=>x.id!==tid);save();render();notify('Registro removido.')}
+    else{b.dataset.arm=1;b.textContent='Confirmar'}
   }
   else if(g('data-th')){
-    S.theme = g('data-th').dataset.th;
-    save(); render();
-    notify(S.theme === 'auto' ? 'Tema automático ativado.' : S.theme === 'dark' ? 'Tema escuro ativado.' : 'Tema claro ativado.');
-  }
-  else if(g('data-hsub')){
-    fsubHoje = g('data-hsub').dataset.hsub;
-    render();
+    S.theme=g('data-th').dataset.th;
+    save();render();
+    notify(S.theme==='auto'?'Tema automático ativado.':S.theme==='dark'?'Tema escuro ativado.':'Tema claro ativado.');
   }
   else if(g('data-v')){
-    const el = g('data-v');
-    view = el.dataset.v;
-    mode = el.dataset.forceMode || defaultModeFor(sub(view));
-    fcat = ''; fsubHoje = ''; render();
+    const el=g('data-v');
+    view=el.dataset.v;
+    mode=el.dataset.forceMode||defaultModeFor(sub(view));
+    fcat='';render();
   }
-  else if(g('data-m')){ mode = g('data-m').dataset.m; render(); }
-  else if(g('data-st')){ fstatus = g('data-st').dataset.st; render(); }
+  else if(g('data-m')){mode=g('data-m').dataset.m;render()}
+  else if(g('data-st')){fstatus=g('data-st').dataset.st;render()}
   else if(g('data-c')){
-    const t = S.tasks.find(x => x.id === g('data-c').dataset.c);
-    if(t){ t.done = !t.done; save({ immediate: true }); render(); notify(t.done ? 'Tarefa concluída!' : 'Tarefa reaberta.'); }
+    const t=S.tasks.find(x=>x.id===g('data-c').dataset.c);
+    if(t){t.done=!t.done;save();render();notify(t.done?'Tarefa concluída!':'Tarefa reaberta.')}
   }
-  else if(g('data-qsub')){
-    const [tid, sidxStr] = g('data-qsub').dataset.qsub.split('|');
-    const t = S.tasks.find(x => x.id === tid);
-    const sidx = +sidxStr;
-    if(t?.subs?.[sidx]){ t.subs[sidx].done = !t.subs[sidx].done; save(); render(); }
-  }
-  else if(g('data-setdate')){
-    const [tid, newDate] = g('data-setdate').dataset.setdate.split('|');
-    const t = S.tasks.find(x => x.id === tid);
-    if(t){
-      t.date = newDate; save(); render();
-      notify(newDate === TODAY ? 'Tarefa movida para Hoje.' : 'Tarefa movida para Amanhã.');
-    }
-  }
-  else if(g('data-dup')){
-    const t = S.tasks.find(x => x.id === g('data-dup').dataset.dup);
-    if(t){
-      const copy = JSON.parse(JSON.stringify(t));
-      copy.id = uid(); copy.done = false;
-      copy.subs = (copy.subs || []).map(x => ({ ...x, id: uid(), done: false }));
-      S.tasks.push(copy); save(); render(); notify('Tarefa duplicada.');
-    }
-  }
-  else if(g('data-t')){ openT(g('data-t').dataset.t); }
-  else if(btnId === 'tdriveadd'){ addDriveLinkToTask(); }
-  else if(btnId === 'fdriveadd'){ addDriveLinkToFiles(); }
+  else if(g('data-t')){openT(g('data-t').dataset.t)}
+  else if(id==='tdriveadd'){addDriveLinkToTask()}
+  else if(id==='fdriveadd'){addDriveLinkToFiles()}
   else if(g('data-openpdf')){
-    const a = normAtt(cur?.photos?.[+g('data-openpdf').dataset.openpdf]);
-    if(a.data) openPdfData(a.data, a.name);
+    const a=normAtt(cur?.photos?.[+g('data-openpdf').dataset.openpdf]);
+    if(a.data)openPdfData(a.data,a.name);
   }
-  else if(g('data-rp')){ grab(); cur.photos.splice(+g('data-rp').dataset.rp, 1); drawT(); }
-  else if(btnId === 'subadd'){
-    const inp = $('#subin'), txt = inp?.value.trim();
-    if(!txt) return;
-    grab(); cur.subs.push({ id: uid(), text: txt, done: false }); drawT(); $('#subin')?.focus();
+  else if(g('data-rp')){grab();cur.photos.splice(+g('data-rp').dataset.rp,1);drawT()}
+  else if(id==='subadd'){
+    const inp=$('#subin'),txt=inp.value.trim();
+    if(!txt)return;
+    grab();cur.subs.push({id:uid(),text:txt,done:false});drawT();$('#subin')?.focus();
   }
   else if(g('data-subchk')){
-    const idx = +g('data-subchk').dataset.subchk;
-    grab(); cur.subs[idx].done = !cur.subs[idx].done; drawT();
+    const idx=+g('data-subchk').dataset.subchk;
+    grab();cur.subs[idx].done=!cur.subs[idx].done;drawT();
   }
   else if(g('data-subrm')){
-    const idx = +g('data-subrm').dataset.subrm;
-    grab(); cur.subs.splice(idx, 1); drawT();
+    const idx=+g('data-subrm').dataset.subrm;
+    grab();cur.subs.splice(idx,1);drawT();
   }
-  else if(btnId === 'scatadd'){ addSubCat(); }
+  else if(id==='scatadd'){addSubCat()}
   else if(g('data-catrm')){
     grabSub();
-    csub.cats.splice(+g('data-catrm').dataset.catrm, 1);
+    csub.cats.splice(+g('data-catrm').dataset.catrm,1);
     drawS();
   }
-  else if(btnId === 'addcatquick'){ openS(sub(view), true); }
+  else if(id==='addcatquick'){openS(sub(view),true)}
   else if(g('data-sc')){
     grabSub();
-    csub.color = g('data-sc').dataset.sc;
+    csub.color=g('data-sc').dataset.sc;
     drawS();
   }
-  else if(g('data-f')){ fcat = g('data-f').dataset.f; render(); }
+  else if(g('data-f')){fcat=g('data-f').dataset.f;render()}
   else if(g('data-fo')){
-    const item = S.files.find(x => x.id === g('data-fo').dataset.fo);
-    if(item){ $('#big').src = item.data; $('#dv')?.showModal(); }
+    const item=S.files.find(x=>x.id===g('data-fo').dataset.fo);
+    if(item){$('#big').src=item.data;$('#dv').showModal()}
   }
-  else if(g('data-fs')){ saveFile(g('data-fs').dataset.fs); }
+  else if(g('data-fs')){saveFile(g('data-fs').dataset.fs)}
   else if(g('data-fx')){
-    const b = g('data-fx'), fid = b.dataset.fx;
-    if(b.dataset.arm){ S.files = S.files.filter(x => x.id !== fid); save({ immediate: true }); render(); notify('Arquivo excluído.'); }
-    else{ b.dataset.arm = 1; b.textContent = 'Confirmar'; }
+    const b=g('data-fx'),fid=b.dataset.fx;
+    if(b.dataset.arm){S.files=S.files.filter(x=>x.id!==fid);save();render();notify('Arquivo excluído.')}
+    else{b.dataset.arm=1;b.textContent='Confirmar'}
   }
-  else if(btnId === 'fadd'){ addFin(); }
-  else if(g('data-fm')){ fm = shiftM(fm, +g('data-fm').dataset.fm); render(); }
+  else if(id==='fadd'){addFin()}
+  else if(g('data-fm')){fm=shiftM(fm,+g('data-fm').dataset.fm);render()}
   else if(g('data-fl')){
-    const b = g('data-fl'), lid = b.dataset.fl;
-    if(b.dataset.arm){ S.fin = S.fin.filter(x => x.id !== lid); save({ immediate: true }); render(); notify('Lançamento removido.'); }
-    else{ b.dataset.arm = 1; b.textContent = 'Confirmar'; }
+    const b=g('data-fl'),lid=b.dataset.fl;
+    if(b.dataset.arm){S.fin=S.fin.filter(x=>x.id!==lid);save();render();notify('Lançamento removido.')}
+    else{b.dataset.arm=1;b.textContent='Confirmar'}
   }
-  else if(btnId === 'tadd'){ addTrade(); }
-  else if(g('data-tm')){ tm = shiftM(tm, +g('data-tm').dataset.tm); render(); }
+  else if(id==='tadd'){addTrade()}
+  else if(g('data-tm')){tm=shiftM(tm,+g('data-tm').dataset.tm);render()}
   else if(g('data-tdel')){
-    const b = g('data-tdel'), tid = b.dataset.tdel;
-    if(b.dataset.arm){ S.trades = S.trades.filter(x => x.id !== tid); save({ immediate: true }); render(); notify('Trade removido.'); }
-    else{ b.dataset.arm = 1; b.textContent = 'Confirmar'; }
+    const b=g('data-tdel'),tid=b.dataset.tdel;
+    if(b.dataset.arm){S.trades=S.trades.filter(x=>x.id!==tid);save();render();notify('Trade removido.')}
+    else{b.dataset.arm=1;b.textContent='Confirmar'}
   }
-  else if(btnId === 'pz'){ openPz(); }
-  else if(g('data-ac')){ S.accent = g('data-ac').dataset.ac; applyAcc(); save(); drawPz(); notify('Cor de destaque atualizada.'); }
-  else if(btnId === 'pr'){ S.accent = ''; applyAcc(); save(); drawPz(); notify('Cor padrão restaurada.'); }
-  else if(btnId === 'pc'){ $('#dk')?.close(); }
-  else if(btnId === 'bk'){ openBk(); }
-  else if(btnId === 'bx'){ exportBk(); }
-  else if(btnId === 'bc'){ $('#dk')?.close(); }
-  else if(btnId === 'qa'){ addQuick(); }
-  else if(btnId === 'ns'){ openS(); }
-  else if(btnId === 'es'){ openS(sub(view)); }
-  else if(btnId === 'tx'){ $('#dt')?.close(); }
-  else if(btnId === 'sx'){ $('#ds')?.close(); }
-  else if(btnId === 'vc'){ $('#dv')?.close(); }
-  else if(btnId === 'tsv'){
+  else if(id==='pz'){openPz()}
+  else if(g('data-ac')){S.accent=g('data-ac').dataset.ac;applyAcc();save();drawPz();notify('Cor de destaque atualizada.')}
+  else if(id==='pr'){S.accent='';applyAcc();save();drawPz();notify('Cor padrão restaurada.')}
+  else if(id==='pc'){$('#dk').close()}
+  else if(id==='bk'){openBk()}
+  else if(id==='bx'){exportBk()}
+  else if(id==='bc'){$('#dk').close()}
+  else if(id==='qa'){addQuick()}
+  else if(id==='ns'){openS()}
+  else if(id==='es'){openS(sub(view))}
+  else if(id==='tx'){$('#dt').close()}
+  else if(id==='sx'){$('#ds').close()}
+  else if(id==='vc'){$('#dv').close()}
+  else if(id==='tsv'){
     grab();
-    const { isNew, ...t } = cur;
-    const i = S.tasks.findIndex(x => x.id === t.id);
-    if(i >= 0) S.tasks[i] = t;
-    save(); $('#dt')?.close(); render(); notify('Tarefa salva.');
+    const{isNew,...t}=cur;
+    const i=S.tasks.findIndex(x=>x.id===t.id);
+    if(i>=0)S.tasks[i]=t;
+    save();$('#dt').close();render();notify('Tarefa salva.');
   }
-  else if(btnId === 'tdel'){
-    if(!delArm){ grab(); delArm = true; drawT(); }
-    else{ S.tasks = S.tasks.filter(x => x.id !== cur.id); save({ immediate: true }); $('#dt')?.close(); render(); notify('Tarefa excluída.'); }
+  else if(id==='tdel'){
+    if(!delArm){grab();delArm=true;drawT()}
+    else{S.tasks=S.tasks.filter(x=>x.id!==cur.id);save();$('#dt').close();render();notify('Tarefa excluída.')}
   }
-  else if(btnId === 'ssv'){
+  else if(id==='ssv'){
     grabSub();
-    const pendingCat = ($('#scatnew')?.value || '').trim();
-    if(pendingCat && !csub.cats.some(c => c.toLowerCase() === pendingCat.toLowerCase())){
+    const pendingCat=($('#scatnew')?.value||'').trim();
+    if(pendingCat&&!csub.cats.some(c=>c.toLowerCase()===pendingCat.toLowerCase())){
       csub.cats.push(pendingCat);
     }
-    csub.name = csub.name.trim() || 'Novo assunto';
-    const { isNew, ...s } = csub;
-    if(isNew){ S.subs.push(s); view = s.id; mode = defaultModeFor(s); notify('Assunto criado.'); }
-    else{ S.subs[S.subs.findIndex(x => x.id === s.id)] = s; notify('Assunto atualizado.'); }
-    save(); $('#ds')?.close(); render();
+    csub.name=csub.name.trim()||'Novo assunto';
+    const{isNew,...s}=csub;
+    if(isNew){S.subs.push(s);view=s.id;mode=defaultModeFor(s);notify('Assunto criado.')}
+    else{S.subs[S.subs.findIndex(x=>x.id===s.id)]=s;notify('Assunto atualizado.')}
+    save();$('#ds').close();render();
   }
-  else if(btnId === 'sdel'){
-    if(!delArm){ grabSub(); delArm = true; drawS(); }
+  else if(id==='sdel'){
+    if(!delArm){grabSub();delArm=true;drawS()}
     else{
-      S.tasks = S.tasks.filter(t => t.sub !== csub.id);
-      S.files = S.files.filter(f => f.sub !== csub.id);
-      S.subs = S.subs.filter(s => s.id !== csub.id);
-      view = 'inicio'; save({ immediate: true }); $('#ds')?.close(); render(); notify('Assunto removido.');
+      S.tasks=S.tasks.filter(t=>t.sub!==csub.id);
+      S.files=S.files.filter(f=>f.sub!==csub.id);
+      S.subs=S.subs.filter(s=>s.id!==csub.id);
+      view='inicio';save();$('#ds').close();render();notify('Assunto removido.');
     }
   }
 });
 
-document.addEventListener('keydown', e => {
-  if(e.key === 'Enter' && e.target.id === 'q') addQuick();
-  if(e.key === 'Enter' && e.target.id === 'fa') addFin();
-  if(e.key === 'Enter' && e.target.id === 'trval') addTrade();
-  if(e.key === 'Enter' && e.target.id === 'tdriveurl'){ e.preventDefault(); addDriveLinkToTask(); }
-  if(e.key === 'Enter' && e.target.id === 'fdriveurl'){ e.preventDefault(); addDriveLinkToFiles(); }
-  if(e.key === 'Enter' && e.target.id === 'subin'){ e.preventDefault(); $('#subadd')?.click(); }
-  if(e.key === 'Enter' && e.target.id === 'scatnew'){ e.preventDefault(); addSubCat(); }
+document.addEventListener('keydown',e=>{
+  if(e.key==='Enter'&&e.target.id==='q')addQuick();
+  if(e.key==='Enter'&&e.target.id==='fa')addFin();
+  if(e.key==='Enter'&&e.target.id==='trval')addTrade();
+  if(e.key==='Enter'&&e.target.id==='tdriveurl'){e.preventDefault();addDriveLinkToTask()}
+  if(e.key==='Enter'&&e.target.id==='fdriveurl'){e.preventDefault();addDriveLinkToFiles()}
+  if(e.key==='Enter'&&e.target.id==='subin'){e.preventDefault();$('#subadd')?.click()}
+  if(e.key==='Enter'&&e.target.id==='scatnew'){e.preventDefault();addSubCat()}
 });
 
-document.addEventListener('input', e => {
-  if(e.target.id === 'search'){
-    qtext = e.target.value;
-    const feed = $('#taskFeed');
+document.addEventListener('input',e=>{
+  if(e.target.id==='search'){
+    qtext=e.target.value;
+    const feed=$('#taskFeed');
     if(feed){
-      feed.innerHTML = view === 'hoje' ? renderHojeTasks() : renderSubjectTasks(view);
+      feed.innerHTML=view==='hoje'?renderHojeTasks():renderSubjectTasks(view);
     }
   }
 });
 
-document.addEventListener('change', async e => {
-  if(e.target.id === 'ts'){ grab(); cur.cat = ''; drawT(); }
-  else if(e.target.id === 'rf' && e.target.files?.[0]){ restoreBk(e.target.files[0]); }
-  else if(e.target.id === 'fu' && e.target.files?.length){ await addFiles([...e.target.files]); }
-  else if(e.target.id === 'fmeta'){ S.meta = Math.max(0, +e.target.value || 0); save(); render(); notify('Meta mensal atualizada.'); }
-  else if(e.target.id === 'tbanca'){ S.bancaIni = Number(e.target.value) || 0; save(); render(); notify('Saldo inicial da banca atualizado.'); }
-  else if(e.target.id === 'trmetadia'){ S.tradeMetaDia = Math.max(0, +e.target.value || 0); save(); render(); notify('Meta diária WIN atualizada.'); }
-  else if(e.target.id === 'trstopdia'){ S.tradeStopDia = Math.max(0, +e.target.value || 0); save(); render(); notify('Stop diário WIN atualizado.'); }
-  else if(e.target.id === 'tf' && e.target.files?.length){
+document.addEventListener('change',async e=>{
+  if(e.target.id==='ts'){grab();cur.cat='';drawT()}
+  else if(e.target.id==='rf'){restoreBk(e.target.files[0])}
+  else if(e.target.id==='fu'){await addFiles([...e.target.files])}
+  else if(e.target.id==='fmeta'){S.meta=Math.max(0,+e.target.value||0);save();render();notify('Meta mensal atualizada.')}
+  else if(e.target.id==='tbanca'){S.bancaIni=Number(e.target.value)||0;save();render();notify('Saldo inicial da banca atualizado.')}
+  else if(e.target.id==='tf'){
     grab();
-    let added = 0;
+    let added=0;
     for(const f of e.target.files){
-      const att = await processTaskAttachment(f);
-      if(att){ cur.photos.push(att); added++; }
+      const att=await processTaskAttachment(f);
+      if(att){cur.photos.push(att);added++}
     }
     drawT();
-    if(added) notify(added + ' anexo(s) adicionado(s).');
+    if(added)notify(added+' anexo(s) adicionado(s).');
   }
 });
 
-const catOpts = () => ['', ...(sub(cur.sub).cats || [])].map(c => `<option value="${esc(c)}" ${c === cur.cat ? 'selected' : ''}>${c ? esc(c) : 'Sem categoria'}</option>`).join('');
-const catbar = s => '<div class="tabs" style="margin:0 0 12px;flex-wrap:wrap">' +
-  ((s.cats || []).length ? ['', ...s.cats].map(c => `<button type="button" class="tab ${fcat === c ? 'on' : ''}" data-f="${esc(c)}">${c ? esc(c) : 'Todas'}</button>`).join('') : '') +
-  '<button type="button" class="tab" id="addcatquick">+ Categoria</button></div>';
+const catOpts=()=>['',...(sub(cur.sub).cats||[])].map(c=>`<option value="${esc(c)}" ${c===cur.cat?'selected':''}>${c?esc(c):'Sem categoria'}</option>`).join('');
+const catbar=s=>'<div class="tabs" style="margin:0 0 12px;flex-wrap:wrap">'+
+  ((s.cats||[]).length?['',...s.cats].map(c=>`<button class="tab ${fcat===c?'on':''}" data-f="${esc(c)}">${c?esc(c):'Todas'}</button>`).join(''):'')+
+  '<button class="tab" type="button" id="addcatquick">+ Categoria</button></div>';
 
 function gastos(){
-  const gs = S.subs.find(isFin);
-  const T = S.tasks.filter(t => Number(t.val) > 0).concat((S.fin || []).filter(x => x.type === 'saida').map(x => ({ val: x.val, date: x.date, sub: gs ? gs.id : '', cat: x.cat })));
-  const h = '<div class="head"><h1>Gastos por mês</h1></div>';
-  if(!T.length) return h + '<div class="empty">Nenhum valor lançado ainda. Preencha o campo Valor (R$) nas tarefas ou lance saídas em Gastos Pessoais.</div>';
-  const M = {};
-  T.forEach(t => { const k = t.date ? t.date.slice(0, 7) : '0'; (M[k] = M[k] || []).push(t); });
-  return h + '<p class="sub">Consolidado de valores por mês, assunto e categoria.</p>' + Object.keys(M).sort().reverse().map(k => {
-    const L = M[k], tot = L.reduce((a, t) => a + Number(t.val), 0), by = {};
-    L.forEach(t => { const n = sub(t.sub).name + (t.cat ? ' / ' + t.cat : ''); by[n] = (by[n] || 0) + Number(t.val); });
-    const nm = k === '0' ? 'Sem data' : new Date(k + '-01T00:00').toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
-    return `<div class="grp"><h3>${nm}</h3><div class="task" style="display:block"><div class="tt" style="font-size:18px;margin-bottom:6px">${brl(tot)}</div>` +
-      Object.entries(by).sort((a, b) => b[1] - a[1]).map(([n, v]) => `<div class="meta" style="justify-content:space-between"><span>${esc(n)}</span><b>${brl(v)}</b></div>`).join('') + '</div></div>';
+  const gs=S.subs.find(isFin);
+  const T=S.tasks.filter(t=>Number(t.val)>0).concat((S.fin||[]).filter(x=>x.type==='saida').map(x=>({val:x.val,date:x.date,sub:gs?gs.id:'',cat:x.cat})));
+  const h='<div class="head"><h1>Gastos por mês</h1></div>';
+  if(!T.length)return h+'<div class="empty">Nenhum valor lançado ainda. Preencha o campo Valor (R$) nas tarefas ou lance saídas em Gastos Pessoais.</div>';
+  const M={};
+  T.forEach(t=>{const k=t.date?t.date.slice(0,7):'0';(M[k]=M[k]||[]).push(t)});
+  return h+'<p class="sub">Consolidado de valores por mês, assunto e categoria.</p>'+Object.keys(M).sort().reverse().map(k=>{
+    const L=M[k],tot=L.reduce((a,t)=>a+Number(t.val),0),by={};
+    L.forEach(t=>{const n=sub(t.sub).name+(t.cat?' / '+t.cat:'');by[n]=(by[n]||0)+Number(t.val)});
+    const nm=k==='0'?'Sem data':new Date(k+'-01T00:00').toLocaleDateString('pt-BR',{month:'long',year:'numeric'});
+    return `<div class="grp"><h3>${nm}</h3><div class="task" style="display:block"><div class="tt" style="font-size:18px;margin-bottom:6px">${brl(tot)}</div>`+
+      Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([n,v])=>`<div class="meta" style="justify-content:space-between"><span>${esc(n)}</span><b>${brl(v)}</b></div>`).join('')+'</div></div>';
   }).join('');
 }
 
 function openBk(){
-  const dlg = $('#dk');
-  if(!dlg) return;
-  dlg.innerHTML = `<div class="f">
+  $('#dk').innerHTML=`<div class="f">
     <h2>Backup dos dados</h2>
     <p class="sub" style="margin:0">Baixe um arquivo <code>.json</code> com seus assuntos, tarefas, anexos, arquivos, links do Drive, trades, teste físico e lançamentos financeiros.</p>
-    <div class="acts" style="justify-content:flex-start;flex-wrap:wrap">
-      <button class="btn pri" type="button" id="bx">Exportar arquivo (.json)</button>
-      <button class="btn" type="button" id="restoreSafety">Restaurar snapshot local</button>
-    </div>
+    <div class="acts" style="justify-content:flex-start"><button class="btn pri" type="button" id="bx">Exportar arquivo (.json)</button></div>
     <label>Restaurar de um backup (substitui os dados atuais e envia à nuvem)<input type="file" id="rf" accept=".json,application/json"></label>
     <p id="bm" class="sub" style="margin:0" role="status"></p>
     <div class="acts"><button class="btn" type="button" id="bc">Fechar</button></div>
   </div>`;
-  dlg.showModal();
+  $('#dk').showModal();
 }
 
-function triggerDownload(filename, blobOrString, mime = 'application/json'){
-  const blob = blobOrString instanceof Blob ? blobOrString : new Blob([blobOrString], { type: mime });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url; a.download = filename;
-  document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1500);
+function triggerDownload(filename,blobOrString,mime='application/json'){
+  const blob=blobOrString instanceof Blob?blobOrString:new Blob([blobOrString],{type:mime});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url;a.download=filename;
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1500);
 }
 
 async function exportBk(){
-  const fname = 'central-backup-' + TODAY + '.json';
-  triggerDownload(fname, JSON.stringify(S, null, 2), 'application/json');
-  if($('#bm')) $('#bm').textContent = 'Backup baixado (' + fname + ').';
-  notify('Backup exportado!');
+  const fname='central-backup-'+TODAY+'.json';
+  triggerDownload(fname,JSON.stringify(S,null,2),'application/json');
+  $('#bm').textContent='Backup baixado ('+fname+').';notify('Backup exportado!');
 }
 
 async function restoreBk(f){
-  const m = $('#bm'); if(!f) return;
+  const m=$('#bm');if(!f)return;
   try{
-    const d = JSON.parse(await f.text());
-    if(!Array.isArray(d.subs) || !Array.isArray(d.tasks)) throw new Error('Estrutura inválida');
-    S = d; mig(); applyAcc(); applyTheme(); save({ immediate: true }); view = 'inicio'; render();
-    if(m) m.textContent = 'Dados restaurados e enviados à nuvem: ' + d.subs.length + ' assuntos e ' + d.tasks.length + ' tarefas.';
+    const d=JSON.parse(await f.text());
+    if(!Array.isArray(d.subs)||!Array.isArray(d.tasks))throw new Error('Estrutura inválida');
+    S=d;mig();applyAcc();applyTheme();save();view='inicio';render();
+    m.textContent='Dados restaurados e enviados à nuvem: '+d.subs.length+' assuntos e '+d.tasks.length+' tarefas.';
     notify('Backup restaurado com sucesso!');
   }catch(e){
-    if(m) m.textContent = 'Arquivo inválido. Escolha um backup .json exportado pela Central de Controle.';
+    m.textContent='Arquivo inválido. Escolha um backup .json exportado pela Central de Controle.';
   }
 }
 
-const mig = () => {
-  S.theme = S.theme || 'auto';
-  S.updatedAt = S.updatedAt || 0;
-  S.files = S.files || [];
-  S.fin = S.fin || [];
-  S.meta = S.meta || 0;
-  S.trades = S.trades || [];
-  S.bancaIni = Number(S.bancaIni) || 0;
-  S.tradeMetaDia = Number(S.tradeMetaDia) || 0;
-  S.tradeStopDia = Number(S.tradeStopDia) || 0;
-  S.tafLogs = S.tafLogs || [];
-  S.subs.forEach(s => s.cats = s.cats || []);
-  S.tasks.forEach(t => {
-    t.cat = t.cat || '';
-    t.photos = (t.photos || []).map(normAtt);
-    t.subs = t.subs || [];
+const mig=()=>{
+  S.theme=S.theme||'auto';
+  S.updatedAt=S.updatedAt||0;
+  S.files=S.files||[];
+  S.fin=S.fin||[];
+  S.meta=S.meta||0;
+  S.trades=S.trades||[];
+  S.bancaIni=Number(S.bancaIni)||0;
+  S.tafLogs=S.tafLogs||[];
+  S.subs.forEach(s=>s.cats=s.cats||[]);
+  S.tasks.forEach(t=>{
+    t.cat=t.cat||'';
+    t.photos=(t.photos||[]).map(normAtt);
+    t.subs=t.subs||[];
   });
 };
 
-const PAL = [0, 30, 50, 75, 100, 150, 175, 200, 220, 250, 280, 320]
-  .flatMap(h => [[65, 36], [72, 50], [75, 66]].map(([s, l]) => `hsl(${h},${s}%,${l}%)`))
-  .concat(['hsl(210,12%,25%)', 'hsl(210,10%,45%)', 'hsl(210,8%,65%)', 'hsl(0,0%,10%)']);
+const PAL=[0,30,50,75,100,150,175,200,220,250,280,320]
+  .flatMap(h=>[[65,36],[72,50],[75,66]].map(([s,l])=>`hsl(${h},${s}%,${l}%)`))
+  .concat(['hsl(210,12%,25%)','hsl(210,10%,45%)','hsl(210,8%,65%)','hsl(0,0%,10%)']);
 
 function applyAcc(){
-  const r = document.documentElement.style;
+  const r=document.documentElement.style;
   if(S.accent){
-    const m = S.accent.match(/,(\d+)%\)$/);
-    const l = m ? +m[1] : 45;
-    r.setProperty('--acc', S.accent);
-    r.setProperty('--accink', l > 55 ? '#08181C' : '#fff');
+    const m=S.accent.match(/,(\d+)%\)$/);
+    const l=m?+m[1]:45;
+    r.setProperty('--acc',S.accent);
+    r.setProperty('--accink',l>55?'#08181C':'#fff');
   }else{
-    r.removeProperty('--acc'); r.removeProperty('--accink');
+    r.removeProperty('--acc');r.removeProperty('--accink');
   }
 }
 
 function drawPz(){
-  const dlg = $('#dk');
-  if(!dlg) return;
-  dlg.innerHTML = `<div class="f">
+  $('#dk').innerHTML=`<div class="f">
     <h2>Personalizar cores</h2>
     <p class="sub" style="margin:0">Escolha a cor de destaque do app. A cor de cada assunto continua editável dentro dele.</p>
-    <div class="sw">${PAL.map(c => `<button type="button" data-ac="${c}" class="${c === S.accent ? 'on' : ''}" style="background:${c}" aria-label="Cor ${c}"></button>`).join('')}</div>
+    <div class="sw">${PAL.map(c=>`<button type="button" data-ac="${c}" class="${c===S.accent?'on':''}" style="background:${c}" aria-label="Cor ${c}"></button>`).join('')}</div>
     <div class="acts"><button class="btn" type="button" id="pr">Cor padrão</button><button class="btn pri" type="button" id="pc">Fechar</button></div>
   </div>`;
 }
-function openPz(){ drawPz(); $('#dk')?.showModal(); }
+function openPz(){drawPz();$('#dk').showModal()}
 
-const ext = n => (n.includes('.') ? n.split('.').pop() : 'arq').slice(0, 4);
-const sz = b => b > 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB';
+const ext=n=>(n.includes('.')?n.split('.').pop():'arq').slice(0,4);
+const sz=b=>b>1048576?(b/1048576).toFixed(1)+' MB':Math.max(1,Math.round(b/1024))+' KB';
 
 function addDriveLinkToFiles(){
-  const urlInp = $('#fdriveurl');
-  const nameInp = $('#fdrivename');
-  const parsed = parseDriveUrl(urlInp?.value);
-  if(!parsed){ urlInp?.focus(); notify('Cole um link válido do Google Drive.'); return; }
-  const name = (nameInp?.value || '').trim() || (parsed.isDriveHost ? 'Arquivo no Google Drive' : parsed.host);
-  S.files.push({ id: uid(), sub: view, kind: 'drive', name, url: parsed.url, date: TODAY });
-  save(); render(); notify('Link do Google Drive salvo em Arquivos.');
+  const urlInp=$('#fdriveurl');
+  const nameInp=$('#fdrivename');
+  const parsed=parseDriveUrl(urlInp?.value);
+  if(!parsed){urlInp?.focus();notify('Cole um link válido do Google Drive.');return}
+  const name=(nameInp?.value||'').trim()||(parsed.isDriveHost?'Arquivo no Google Drive':parsed.host);
+  S.files.push({id:uid(),sub:view,kind:'drive',name,url:parsed.url,date:TODAY});
+  save();render();notify('Link do Google Drive salvo em Arquivos.');
 }
 
 function filesView(id){
-  const L = S.files.filter(f => f.sub === id);
+  const L=S.files.filter(f=>f.sub===id);
   return `
     <div class="pn">
       <h3>Vincular link do Google Drive</h3>
@@ -1615,134 +1467,130 @@ function filesView(id){
     <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px">
       <label class="btn" style="display:inline-flex;margin:0">+ Enviar arquivo local (até 5 MB)<input type="file" id="fu" multiple hidden></label>
       <span class="sub" id="fm" role="status" style="margin:0"></span>
-    </div>` +
-    (L.length ? L.map(f => {
+    </div>`+
+    (L.length?L.map(f=>{
       if(f.url){
         return `<div class="fl">
           <div class="fi drive">DRV</div>
-          <div class="fn"><b>${esc(f.name)}</b><span class="meta">Google Drive · ${new Date(f.date + 'T00:00').toLocaleDateString('pt-BR')}</span></div>
+          <div class="fn"><b>${esc(f.name)}</b><span class="meta">Google Drive · ${new Date(f.date+'T00:00').toLocaleDateString('pt-BR')}</span></div>
           <a class="btn pri" href="${esc(f.url)}" target="_blank" rel="noopener">Abrir no Drive</a>
           <button class="btn bad" type="button" data-fx="${f.id}" aria-label="Excluir ${esc(f.name)}">×</button>
         </div>`;
       }
       return `<div class="fl">
         <div class="fi">${esc(ext(f.name))}</div>
-        <div class="fn"><b>${esc(f.name)}</b><span class="meta">${sz(f.size)} · ${new Date(f.date + 'T00:00').toLocaleDateString('pt-BR')}</span></div>
-        ${f.type.startsWith('image/') ? `<button class="btn" type="button" data-fo="${f.id}">Ver</button>` : ''}
+        <div class="fn"><b>${esc(f.name)}</b><span class="meta">${sz(f.size)} · ${new Date(f.date+'T00:00').toLocaleDateString('pt-BR')}</span></div>
+        ${f.type.startsWith('image/')?`<button class="btn" type="button" data-fo="${f.id}">Ver</button>`:''}
         <button class="btn" type="button" data-fs="${f.id}">Baixar</button>
         <button class="btn bad" type="button" data-fx="${f.id}" aria-label="Excluir ${esc(f.name)}">×</button>
       </div>`;
     }).join('')
-    : '<div class="empty">Nenhum arquivo ou link do Google Drive neste assunto ainda.</div>');
+    :'<div class="empty">Nenhum arquivo ou link do Google Drive neste assunto ainda.</div>');
 }
 
-const rd = f => new Promise(res => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => res(null); r.readAsDataURL(f); });
-const d2b = u => { const [h, b] = u.split(','), bin = atob(b), a = new Uint8Array(bin.length); for(let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return new Blob([a], { type: h.slice(5).split(';')[0] }); };
+const rd=f=>new Promise(res=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=()=>res(null);r.readAsDataURL(f)});
+const d2b=u=>{const[h,b]=u.split(','),bin=atob(b),a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return new Blob([a],{type:h.slice(5).split(';')[0]})};
 
 async function addFiles(L){
-  let ok = 0, big = [];
+  let ok=0,big=[];
   for(const f of L){
-    if(f.size > 5242880){ big.push(f.name); continue; }
-    const data = await rd(f); if(!data) continue;
-    S.files.push({ id: uid(), sub: view, name: f.name, type: f.type || 'application/octet-stream', size: f.size, date: TODAY, data });
+    if(f.size>5242880){big.push(f.name);continue}
+    const data=await rd(f);if(!data)continue;
+    S.files.push({id:uid(),sub:view,name:f.name,type:f.type||'application/octet-stream',size:f.size,date:TODAY,data});
     ok++;
   }
-  save({ immediate: true }); render();
-  const msg = (ok ? ok + ' arquivo(s) guardado(s). ' : '') + (big.length ? 'Excede 5 MB: ' + big.join(', ') : '');
-  if($('#fm')) $('#fm').textContent = msg;
-  if(ok) notify(ok + ' arquivo(s) salvo(s).');
+  save();render();
+  const msg=(ok?ok+' arquivo(s) guardado(s). ':'')+(big.length?'Excede 5 MB: '+big.join(', '):'');
+  if($('#fm'))$('#fm').textContent=msg;
+  if(ok)notify(ok+' arquivo(s) salvo(s).');
 }
 
 function saveFile(id){
-  const f = S.files.find(x => x.id === id), m = $('#fm');
-  if(!f) return;
-  triggerDownload(f.name, d2b(f.data), f.type || 'application/octet-stream');
-  if(m) m.textContent = 'Arquivo baixado.'; notify('Download concluído.');
+  const f=S.files.find(x=>x.id===id),m=$('#fm');
+  if(!f)return;
+  triggerDownload(f.name,d2b(f.data),f.type||'application/octet-stream');
+  if(m)m.textContent='Arquivo baixado.';notify('Download concluído.');
 }
 
-const FC = ['Alimentação', 'Moradia', 'Transporte', 'Saúde', 'Lazer', 'Educação', 'Contas fixas', 'Compras', 'Salário', 'Outros'];
-const PAYS = ['Pix', 'Dinheiro', 'Débito', 'Crédito', 'Boleto', 'Outro'];
-const shiftM = (base, n) => iso(new Date(+base.slice(0, 4), +base.slice(5) - 1 + n, 1)).slice(0, 7);
+const FC=['Alimentação','Moradia','Transporte','Saúde','Lazer','Educação','Contas fixas','Compras','Salário','Outros'];
+const PAYS=['Pix','Dinheiro','Débito','Crédito','Boleto','Outro'];
+const shiftM=(base,n)=>iso(new Date(+base.slice(0,4),+base.slice(5)-1+n,1)).slice(0,7);
 
 function addFin(){
-  const v = parseFloat($('#fa')?.value);
-  if(!(v > 0)){ $('#fa')?.focus(); notify('Informe um valor maior que zero.'); return; }
-  const date = $('#fd')?.value || TODAY;
+  const v=parseFloat($('#fa').value);
+  if(!(v>0)){$('#fa').focus();notify('Informe um valor maior que zero.');return}
+  const date=$('#fd').value||TODAY;
   S.fin.push({
-    id: uid(), date, type: $('#ft')?.value || 'saida', val: Math.round(v * 100) / 100,
-    cat: $('#fc')?.value.trim() || 'Outros', desc: $('#fx')?.value.trim() || '', pay: $('#fp')?.value || 'Pix'
+    id:uid(),date,type:$('#ft').value,val:Math.round(v*100)/100,
+    cat:$('#fc').value.trim()||'Outros',desc:$('#fx').value.trim(),pay:$('#fp').value
   });
-  fm = date.slice(0, 7); save(); render(); notify('Lançamento registrado!'); $('#fa')?.focus();
+  fm=date.slice(0,7);save();render();notify('Lançamento registrado!');$('#fa')?.focus();
 }
 
 function finView(){
-  const Y = +fm.slice(0, 4), Mo = +fm.slice(5), nd = new Date(Y, Mo, 0).getDate();
-  const prevMonth = shiftM(fm, -1);
-  const E = S.fin.filter(x => x.date.slice(0, 7) === fm);
-  const P = S.fin.filter(x => x.date.slice(0, 7) === prevMonth);
-  const sum = (L, t) => L.filter(x => x.type === t).reduce((a, x) => a + x.val, 0);
-  const ent = sum(E, 'entrada'), sai = sum(E, 'saida'), sal = ent - sai;
-  const prevSai = sum(P, 'saida');
-  const diffSaiPct = prevSai > 0 ? ((sai - prevSai) / prevSai) * 100 : null;
-  const dias = fm === CUR_MONTH ? new Date().getDate() : nd;
-  const cats = [...new Set(FC.concat(S.fin.map(x => x.cat)))];
+  const Y=+fm.slice(0,4),Mo=+fm.slice(5),nd=new Date(Y,Mo,0).getDate();
+  const E=S.fin.filter(x=>x.date.slice(0,7)===fm);
+  const sum=(L,t)=>L.filter(x=>x.type===t).reduce((a,x)=>a+x.val,0);
+  const ent=sum(E,'entrada'),sai=sum(E,'saida'),sal=ent-sai;
+  const dias=fm===CUR_MONTH?new Date().getDate():nd;
+  const cats=[...new Set(FC.concat(S.fin.map(x=>x.cat)))];
 
-  const D = Array.from({ length: nd }, () => ({ e: 0, s: 0 }));
-  E.forEach(x => { D[+x.date.slice(8) - 1][x.type === 'saida' ? 's' : 'e'] += x.val; });
-  const mx = Math.max(1, ...D.map(d => Math.max(d.e, d.s))), bw = 600 / nd;
-  const bars = D.map((d, i) => {
-    const x = i * bw, h1 = d.e / mx * 108, h2 = d.s / mx * 108;
-    return `<rect x="${x + bw * .1}" y="${124 - h1}" width="${bw * .38}" height="${h1}" rx="1.5" style="fill:var(--acc)"/>` +
-           `<rect x="${x + bw * .5}" y="${124 - h2}" width="${bw * .38}" height="${h2}" rx="1.5" style="fill:var(--bad)"/>` +
-           ((i + 1) % 5 === 0 || i === 0 ? `<text x="${x + bw / 2}" y="142" text-anchor="middle" style="fill:var(--mute);font-size:10px">${i + 1}</text>` : '');
+  const D=Array.from({length:nd},()=>({e:0,s:0}));
+  E.forEach(x=>{D[+x.date.slice(8)-1][x.type==='saida'?'s':'e']+=x.val});
+  const mx=Math.max(1,...D.map(d=>Math.max(d.e,d.s))),bw=600/nd;
+  const bars=D.map((d,i)=>{
+    const x=i*bw,h1=d.e/mx*108,h2=d.s/mx*108;
+    return `<rect x="${x+bw*.1}" y="${124-h1}" width="${bw*.38}" height="${h1}" rx="1.5" style="fill:var(--acc)"/>`+
+           `<rect x="${x+bw*.5}" y="${124-h2}" width="${bw*.38}" height="${h2}" rx="1.5" style="fill:var(--bad)"/>`+
+           ((i+1)%5===0||i===0?`<text x="${x+bw/2}" y="142" text-anchor="middle" style="fill:var(--mute);font-size:10px">${i+1}</text>`:'');
   }).join('');
 
-  const byc = {}; E.filter(x => x.type === 'saida').forEach(x => { byc[x.cat] = (byc[x.cat] || 0) + x.val; });
-  const cl = Object.entries(byc).sort((a, b) => b[1] - a[1]);
+  const byc={};E.filter(x=>x.type==='saida').forEach(x=>byc[x.cat]=(byc[x.cat]||0)+x.val);
+  const cl=Object.entries(byc).sort((a,b)=>b[1]-a[1]);
 
-  const ms = [];
-  for(let i = 5; i >= 0; i--){
-    const d = new Date(Y, Mo - 1 - i, 1), L = S.fin.filter(x => x.date.slice(0, 7) === iso(d).slice(0, 7));
-    ms.push({ e: sum(L, 'entrada'), s: sum(L, 'saida'), n: d.toLocaleDateString('pt-BR', { month: 'short' }).replace('.', '') });
+  const ms=[];
+  for(let i=5;i>=0;i--){
+    const d=new Date(Y,Mo-1-i,1),L=S.fin.filter(x=>x.date.slice(0,7)===iso(d).slice(0,7));
+    ms.push({e:sum(L,'entrada'),s:sum(L,'saida'),n:d.toLocaleDateString('pt-BR',{month:'short'}).replace('.','')});
   }
-  const m6 = Math.max(1, ...ms.flatMap(x => [x.e, x.s]));
-  const b6 = ms.map((x, i) => {
-    const h1 = x.e / m6 * 102, h2 = x.s / m6 * 102;
-    return `<rect x="${i * 100 + 16}" y="${116 - h1}" width="30" height="${h1}" rx="3" style="fill:var(--acc)"/>` +
-           `<rect x="${i * 100 + 50}" y="${116 - h2}" width="30" height="${h2}" rx="3" style="fill:var(--bad)"/>` +
-           `<text x="${i * 100 + 48}" y="135" text-anchor="middle" style="fill:var(--mute);font-size:12px">${x.n}</text>`;
+  const m6=Math.max(1,...ms.flatMap(x=>[x.e,x.s]));
+  const b6=ms.map((x,i)=>{
+    const h1=x.e/m6*102,h2=x.s/m6*102;
+    return `<rect x="${i*100+16}" y="${116-h1}" width="30" height="${h1}" rx="3" style="fill:var(--acc)"/>`+
+           `<rect x="${i*100+50}" y="${116-h2}" width="30" height="${h2}" rx="3" style="fill:var(--bad)"/>`+
+           `<text x="${i*100+48}" y="135" text-anchor="middle" style="fill:var(--mute);font-size:12px">${x.n}</text>`;
   }).join('');
 
-  const pm = S.meta ? Math.min(100, sai / S.meta * 100) : 0;
-  const leg = '<div class="lg"><span><i style="background:var(--acc)"></i>Entradas</span><span><i style="background:var(--bad)"></i>Saídas</span></div>';
-  const sortedList = E.slice().sort((a, b) => a.date < b.date ? 1 : -1);
+  const pm=S.meta?Math.min(100,sai/S.meta*100):0;
+  const leg='<div class="lg"><span><i style="background:var(--acc)"></i>Entradas</span><span><i style="background:var(--bad)"></i>Saídas</span></div>';
+  const sortedList=E.slice().sort((a,b)=>a.date<b.date?1:-1);
 
   return `<div class="pn"><h3>Novo lançamento</h3><div class="ff">
     <label>Tipo<select id="ft"><option value="saida">Saída (gasto)</option><option value="entrada">Entrada (ganho)</option></select></label>
     <label>Valor (R$)<input id="fa" type="number" step="0.01" min="0" inputmode="decimal" placeholder="0,00"></label>
-    <label>Categoria<input id="fc" list="fcl" placeholder="Escolha ou digite"><datalist id="fcl">${cats.map(c => `<option value="${esc(c)}">`).join('')}</datalist></label>
+    <label>Categoria<input id="fc" list="fcl" placeholder="Escolha ou digite"><datalist id="fcl">${cats.map(c=>`<option value="${esc(c)}">`).join('')}</datalist></label>
     <label>Dia<input id="fd" type="date" value="${TODAY}"></label>
-    <label>Pagamento<select id="fp">${PAYS.map(p => `<option>${p}</option>`).join('')}</select></label>
+    <label>Pagamento<select id="fp">${PAYS.map(p=>`<option>${p}</option>`).join('')}</select></label>
     <label>Descrição<input id="fx" placeholder="Opcional"></label>
     <button class="btn pri" type="button" id="fadd">Lançar</button>
   </div></div>
 
   <div class="head" style="align-items:center;margin-bottom:12px">
     <button class="tab" type="button" data-fm="-1" aria-label="Mês anterior">‹</button>
-    <h2 style="text-transform:capitalize">${new Date(Y, Mo - 1, 1).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })}</h2>
+    <h2 style="text-transform:capitalize">${new Date(Y,Mo-1,1).toLocaleDateString('pt-BR',{month:'long',year:'numeric'})}</h2>
     <button class="tab" type="button" data-fm="1" aria-label="Próximo mês">›</button>
   </div>
 
   <div class="kp">
     <div><span>Entradas</span><b style="color:var(--acc)">${brl(ent)}</b></div>
-    <div><span>Saídas</span><b style="color:var(--bad)">${brl(sai)}</b><small style="color:var(--mute);font-size:12px">Vs. mês ant.: ${spct(diffSaiPct)}</small></div>
-    <div><span>Saldo do mês</span><b style="color:${sal < 0 ? 'var(--bad)' : 'var(--acc)'}">${brl(sal)}</b></div>
-    <div><span>Gasto médio por dia</span><b>${brl(sai / Math.max(1, dias))}</b></div>
+    <div><span>Saídas</span><b style="color:var(--bad)">${brl(sai)}</b></div>
+    <div><span>Saldo do mês</span><b style="color:${sal<0?'var(--bad)':'var(--acc)'}">${brl(sal)}</b></div>
+    <div><span>Gasto médio por dia</span><b>${brl(sai/Math.max(1,dias))}</b></div>
   </div>
 
   <div class="pn"><h3>Meta de gastos do mês</h3>
-    <div class="ff"><label>Limite (R$)<input id="fmeta" type="number" step="0.01" min="0" value="${S.meta || ''}" placeholder="Defina uma meta"></label></div>
-    ${S.meta ? `<div class="meta" style="justify-content:space-between;margin-top:10px"><span>${brl(sai)} de ${brl(S.meta)}</span><span>${sai > S.meta ? 'Acima da meta em ' + brl(sai - S.meta) : 'Restam ' + brl(S.meta - sai)}</span></div><div class="bar"><i style="width:${pm}%;background:${sai > S.meta ? 'var(--bad)' : 'var(--acc)'}"></i></div>` : ''}
+    <div class="ff"><label>Limite (R$)<input id="fmeta" type="number" step="0.01" min="0" value="${S.meta||''}" placeholder="Defina uma meta"></label></div>
+    ${S.meta?`<div class="meta" style="justify-content:space-between;margin-top:10px"><span>${brl(sai)} de ${brl(S.meta)}</span><span>${sai>S.meta?'Acima da meta em '+brl(sai-S.meta):'Restam '+brl(S.meta-sai)}</span></div><div class="bar"><i style="width:${pm}%;background:${sai>S.meta?'var(--bad)':'var(--acc)'}"></i></div>`:''}
   </div>
 
   <div class="pn"><h3>Dia a dia</h3>${leg}
@@ -1756,8 +1604,8 @@ function finView(){
   </div>
 
   <div class="pn"><h3>Para onde foi o dinheiro</h3>
-    ${cl.length ? cl.map(([c, v], i) => `<div class="cr"><div class="meta"><span>${esc(c)}</span><span>${brl(v)} · ${sai ? Math.round(v / sai * 100) : 0}%</span></div><div class="bar"><i style="width:${sai ? v / sai * 100 : 0}%;background:hsl(${(i * 47) % 360},62%,50%)"></i></div></div>`).join('')
-    : '<div class="empty">Sem saídas neste mês.</div>'}
+    ${cl.length?cl.map(([c,v],i)=>`<div class="cr"><div class="meta"><span>${esc(c)}</span><span>${brl(v)} · ${sai?Math.round(v/sai*100):0}%</span></div><div class="bar"><i style="width:${sai?v/sai*100:0}%;background:hsl(${(i*47)%360},62%,50%)"></i></div></div>`).join('')
+    :'<div class="empty">Sem saídas neste mês.</div>'}
   </div>
 
   <div class="pn"><h3>Últimos 6 meses</h3>${leg}
@@ -1771,138 +1619,129 @@ function finView(){
 
   <div class="pn">
     <h3 style="margin-bottom:12px">Lançamentos do mês</h3>
-    ${sortedList.length ? sortedList.map(x => `<div class="task" style="align-items:center">
-      <div class="meta" style="min-width:44px;margin:0">${x.date.slice(8)}/${x.date.slice(5, 7)}</div>
-      <div class="tb"><div class="tt">${esc(x.desc || x.cat)}</div><div class="meta"><span>${esc(x.cat)}</span><span class="pill-tag">${esc(x.pay)}</span></div></div>
-      <b style="color:${x.type === 'saida' ? 'var(--bad)' : 'var(--acc)'};white-space:nowrap">${x.type === 'saida' ? '-' : '+'}${brl(x.val)}</b>
-      <button class="btn bad sm" type="button" data-fl="${x.id}" aria-label="Excluir lançamento">×</button>
+    ${sortedList.length?sortedList.map(x=>`<div class="task" style="align-items:center">
+      <div class="meta" style="min-width:44px;margin:0">${x.date.slice(8)}/${x.date.slice(5,7)}</div>
+      <div class="tb"><div class="tt">${esc(x.desc||x.cat)}</div><div class="meta"><span>${esc(x.cat)}</span><span class="pill-tag">${esc(x.pay)}</span></div></div>
+      <b style="color:${x.type==='saida'?'var(--bad)':'var(--acc)'};white-space:nowrap">${x.type==='saida'?'−':'+'}${brl(x.val)}</b>
+      <button class="btn bad" type="button" data-fl="${x.id}" aria-label="Excluir lançamento">×</button>
     </div>`).join('')
-    : '<div class="empty">Nenhum lançamento neste mês.</div>'}
+    :'<div class="empty">Nenhum lançamento neste mês.</div>'}
   </div>`;
 }
 
-const SETUPS = ['Rompimento', 'Pullback', 'VWAP', 'Abertura', 'Ajuste', 'Tendência', 'Reversão', 'Outro'];
+/* ================= MÓDULO DE TRADES (MINI ÍNDICE - WIN) ================= */
+const SETUPS=['Rompimento','Pullback','VWAP','Abertura','Ajuste','Tendência','Reversão','Outro'];
 
 function addTrade(){
-  const raw = Math.abs(parseFloat($('#trval')?.value));
-  if(!(raw > 0)){ $('#trval')?.focus(); notify('Informe o valor em R$ do trade.'); return; }
-  const resType = $('#trres')?.value || 'gain';
-  const val = Math.round((resType === 'loss' ? -raw : raw) * 100) / 100;
-  const date = $('#trdate')?.value || TODAY;
-  const ptsRaw = parseFloat($('#trpts')?.value);
-  const pts = isNaN(ptsRaw) ? 0 : (resType === 'loss' ? -Math.abs(ptsRaw) : Math.abs(ptsRaw));
+  const raw=Math.abs(parseFloat($('#trval').value));
+  if(!(raw>0)){$('#trval').focus();notify('Informe o valor em R$ do trade.');return}
+  const resType=$('#trres').value;
+  const val=Math.round((resType==='loss'?-raw:raw)*100)/100;
+  const date=$('#trdate').value||TODAY;
+  const ptsRaw=parseFloat($('#trpts').value);
+  const pts=isNaN(ptsRaw)?0:(resType==='loss'?-Math.abs(ptsRaw):Math.abs(ptsRaw));
 
   S.trades.push({
-    id: uid(), date, asset: 'WIN', side: $('#trside')?.value || 'Compra',
-    cts: Math.max(1, parseInt($('#trcts')?.value, 10) || 1), pts, val,
-    setup: $('#trsetup')?.value.trim() || 'Geral', note: $('#trnote')?.value.trim() || ''
+    id:uid(),date,asset:'WIN',side:$('#trside').value,
+    cts:Math.max(1,parseInt($('#trcts').value,10)||1),pts,val,
+    setup:$('#trsetup').value.trim()||'Geral',note:$('#trnote').value.trim()
   });
 
-  tm = date.slice(0, 7); save(); render();
-  notify(val >= 0 ? 'Gain registrado!' : 'Loss registrado.');
+  tm=date.slice(0,7);save();render();
+  notify(val>=0?'Gain registrado!':'Loss registrado.');
   $('#trval')?.focus();
 }
 
 function tradesView(){
-  const Y = +tm.slice(0, 4), Mo = +tm.slice(5), nd = new Date(Y, Mo, 0).getDate();
-  const all = [...(S.trades || [])].sort((a, b) => a.date === b.date ? 0 : (a.date < b.date ? -1 : 1));
-  const M = all.filter(x => x.date.slice(0, 7) === tm);
+  const Y=+tm.slice(0,4),Mo=+tm.slice(5),nd=new Date(Y,Mo,0).getDate();
+  const all=[...(S.trades||[])].sort((a,b)=>a.date===b.date?0:(a.date<b.date?-1:1));
+  const M=all.filter(x=>x.date.slice(0,7)===tm);
 
-  const bancaIni = Number(S.bancaIni) || 0;
-  const metaDia = Number(S.tradeMetaDia) || 0;
-  const stopDia = Number(S.tradeStopDia) || 0;
-  const acumTotal = all.reduce((a, x) => a + x.val, 0);
-  const patrimonioAtual = bancaIni + acumTotal;
+  const bancaIni=Number(S.bancaIni)||0;
+  const acumTotal=all.reduce((a,x)=>a+x.val,0);
+  const patrimonioAtual=bancaIni+acumTotal;
 
-  const resMes = M.reduce((a, x) => a + x.val, 0);
-  const ptsMes = M.reduce((a, x) => a + (Number(x.pts) || 0), 0);
-  const gains = M.filter(x => x.val > 0);
-  const losses = M.filter(x => x.val < 0);
-  const winRate = M.length ? Math.round((gains.length / M.length) * 100) : 0;
-  const avgGain = gains.length ? gains.reduce((a, x) => a + x.val, 0) / gains.length : 0;
-  const avgLoss = losses.length ? Math.abs(losses.reduce((a, x) => a + x.val, 0) / losses.length) : 0;
-  const payoff = avgLoss > 0 ? (avgGain / avgLoss).toFixed(2) : (gains.length ? '∞' : '0.00');
+  const resMes=M.reduce((a,x)=>a+x.val,0);
+  const ptsMes=M.reduce((a,x)=>a+(Number(x.pts)||0),0);
+  const gains=M.filter(x=>x.val>0);
+  const losses=M.filter(x=>x.val<0);
+  const winRate=M.length?Math.round((gains.length/M.length)*100):0;
+  const avgGain=gains.length?gains.reduce((a,x)=>a+x.val,0)/gains.length:0;
+  const avgLoss=losses.length?Math.abs(losses.reduce((a,x)=>a+x.val,0)/losses.length):0;
+  const payoff=avgLoss>0?(avgGain/avgLoss).toFixed(2):(gains.length?'∞':'0.00');
 
-  const dayNet = Array.from({ length: nd }, () => 0);
-  M.forEach(x => { dayNet[+x.date.slice(8) - 1] += x.val; });
-  const activeDays = dayNet.filter(v => v !== 0);
-  const metaHits = metaDia > 0 ? activeDays.filter(v => v >= metaDia).length : 0;
-  const stopHits = stopDia > 0 ? activeDays.filter(v => v <= -stopDia).length : 0;
-
-  const curvePts = [{ label: 'Início', val: bancaIni }];
-  let run = bancaIni;
-  all.forEach((t, idx) => {
-    run = Math.round((run + t.val) * 100) / 100;
-    curvePts.push({ label: `#${idx + 1} (${t.date.slice(8)}/${t.date.slice(5, 7)})`, val: run });
+  const curvePts=[{label:'Início',val:bancaIni}];
+  let run=bancaIni;
+  all.forEach((t,idx)=>{
+    run=Math.round((run+t.val)*100)/100;
+    curvePts.push({label:`#${idx+1} (${t.date.slice(8)}/${t.date.slice(5,7)})`,val:run});
   });
 
-  let equitySvg = '';
-  if(curvePts.length > 1){
-    const vals = curvePts.map(p => p.val);
-    const minV = Math.min(...vals), maxV = Math.max(...vals), span = Math.max(1, maxV - minV);
-    const padX = 14, padY = 18, W = 600, H = 155;
-    const coords = curvePts.map((p, i) => [padX + (i / (curvePts.length - 1)) * (W - padX * 2), H - padY - ((p.val - minV) / span) * (H - padY * 2), p]);
-    const poly = coords.map(c => `${c[0].toFixed(1)},${c[1].toFixed(1)}`).join(' ');
-    const area = `${coords[0][0].toFixed(1)},${H - padY} ${poly} ${coords[coords.length - 1][0].toFixed(1)},${H - padY}`;
-    const lineCol = patrimonioAtual >= bancaIni ? 'var(--ok)' : 'var(--bad)';
-    const baseY = H - padY - ((bancaIni - minV) / span) * (H - padY * 2);
+  let equitySvg='';
+  if(curvePts.length>1){
+    const vals=curvePts.map(p=>p.val);
+    const minV=Math.min(...vals),maxV=Math.max(...vals),span=Math.max(1,maxV-minV);
+    const padX=14,padY=18,W=600,H=155;
+    const coords=curvePts.map((p,i)=>[padX+(i/(curvePts.length-1))*(W-padX*2),H-padY-((p.val-minV)/span)*(H-padY*2),p]);
+    const poly=coords.map(c=>`${c[0].toFixed(1)},${c[1].toFixed(1)}`).join(' ');
+    const area=`${coords[0][0].toFixed(1)},${H-padY} ${poly} ${coords[coords.length-1][0].toFixed(1)},${H-padY}`;
+    const lineCol=patrimonioAtual>=bancaIni?'var(--ok)':'var(--bad)';
+    const baseY=H-padY-((bancaIni-minV)/span)*(H-padY*2);
 
-    equitySvg = `<svg class="ch" viewBox="0 0 ${W} ${H + 14}" role="img" aria-label="Curva de capital acumulada">
-      <line x1="${padX}" x2="${W - padX}" y1="${baseY.toFixed(1)}" y2="${baseY.toFixed(1)}" stroke-dasharray="4 4" style="stroke:var(--mute);opacity:.55"/>
+    equitySvg=`<svg class="ch" viewBox="0 0 ${W} ${H+14}" role="img" aria-label="Curva de capital acumulada">
+      <line x1="${padX}" x2="${W-padX}" y1="${baseY.toFixed(1)}" y2="${baseY.toFixed(1)}" stroke-dasharray="4 4" style="stroke:var(--mute);opacity:.55"/>
       <polygon points="${area}" style="fill:${lineCol};opacity:.12"/>
       <polyline fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" points="${poly}" style="stroke:${lineCol}"/>
-      ${coords.length <= 35 ? coords.map(c => `<circle cx="${c[0].toFixed(1)}" cy="${c[1].toFixed(1)}" r="3.2" style="fill:${lineCol}"><title>${esc(c[2].label)}: ${brl(c[2].val)}</title></circle>`).join('') : ''}
-      <text x="${W - padX}" y="12" text-anchor="end" style="fill:var(--mute);font-size:10px">Topo: ${brl(maxV)} · Base: ${brl(bancaIni)}</text>
-      <text x="${padX}" y="${H + 8}" style="fill:var(--mute);font-size:10px">Início (${brl(bancaIni)})</text>
-      <text x="${W - padX}" y="${H + 8}" text-anchor="end" style="fill:var(--mute);font-size:10px">Atual (${brl(patrimonioAtual)})</text>
+      ${coords.length<=35?coords.map(c=>`<circle cx="${c[0].toFixed(1)}" cy="${c[1].toFixed(1)}" r="3.2" style="fill:${lineCol}"><title>${esc(c[2].label)}: ${brl(c[2].val)}</title></circle>`).join(''):''}
+      <text x="${W-padX}" y="12" text-anchor="end" style="fill:var(--mute);font-size:10px">Topo: ${brl(maxV)} · Base: ${brl(bancaIni)}</text>
+      <text x="${padX}" y="${H+8}" style="fill:var(--mute);font-size:10px">Início (${brl(bancaIni)})</text>
+      <text x="${W-padX}" y="${H+8}" text-anchor="end" style="fill:var(--mute);font-size:10px">Atual (${brl(patrimonioAtual)})</text>
     </svg>`;
   }else{
-    equitySvg = '<div class="empty">Lance seu primeiro trade de Mini Índice para visualizar a curva de evolução do patrimônio.</div>';
+    equitySvg='<div class="empty">Lance seu primeiro trade de Mini Índice para visualizar a curva de evolução do patrimônio.</div>';
   }
 
-  const maxAbs = Math.max(1, ...dayNet.map(v => Math.abs(v)), metaDia, stopDia);
-  const bw = 600 / nd, midY = 68;
-  const metaY = metaDia > 0 ? (midY - (metaDia / maxAbs) * 50).toFixed(1) : null;
-  const stopY = stopDia > 0 ? (midY + (stopDia / maxAbs) * 50).toFixed(1) : null;
-  const dayBars = dayNet.map((v, i) => {
-    const lbl = ((i + 1) % 5 === 0 || i === 0 ? `<text x="${i * bw + bw / 2}" y="142" text-anchor="middle" style="fill:var(--mute);font-size:10px">${i + 1}</text>` : '');
-    if(!v) return lbl;
-    const h = Math.max(3, (Math.abs(v) / maxAbs) * 50);
-    const y = v >= 0 ? midY - h : midY;
-    const col = v >= 0 ? 'var(--ok)' : 'var(--bad)';
-    return `<rect x="${i * bw + bw * .16}" y="${y}" width="${bw * .68}" height="${h}" rx="2" style="fill:${col}"><title>Dia ${i + 1}: ${sbrl(v)}</title></rect>` + lbl;
+  const dayNet=Array.from({length:nd},()=>0);
+  M.forEach(x=>{dayNet[+x.date.slice(8)-1]+=x.val});
+  const maxAbs=Math.max(1,...dayNet.map(v=>Math.abs(v)));
+  const bw=600/nd,midY=68;
+  const dayBars=dayNet.map((v,i)=>{
+    const lbl=((i+1)%5===0||i===0?`<text x="${i*bw+bw/2}" y="142" text-anchor="middle" style="fill:var(--mute);font-size:10px">${i+1}</text>`:'');
+    if(!v)return lbl;
+    const h=Math.max(3,(Math.abs(v)/maxAbs)*50);
+    const y=v>=0?midY-h:midY;
+    const col=v>=0?'var(--ok)':'var(--bad)';
+    return `<rect x="${i*bw+bw*.16}" y="${y}" width="${bw*.68}" height="${h}" rx="2" style="fill:${col}"><title>Dia ${i+1}: ${sbrl(v)}</title></rect>`+lbl;
   }).join('');
 
-  const bySetup = {};
-  M.forEach(x => { bySetup[x.setup] = (bySetup[x.setup] || 0) + x.val; });
-  const setupEntries = Object.entries(bySetup).sort((a, b) => b[1] - a[1]);
-  const maxSetupAbs = Math.max(1, ...setupEntries.map(x => Math.abs(x[1])));
-  const allSetups = [...new Set(SETUPS.concat(all.map(x => x.setup)))];
-  const monthTrades = M.slice().reverse();
+  const bySetup={};
+  M.forEach(x=>{bySetup[x.setup]=(bySetup[x.setup]||0)+x.val});
+  const setupEntries=Object.entries(bySetup).sort((a,b)=>b[1]-a[1]);
+  const maxSetupAbs=Math.max(1,...setupEntries.map(x=>Math.abs(x[1])));
+  const allSetups=[...new Set(SETUPS.concat(all.map(x=>x.setup)))];
+  const monthTrades=M.slice().reverse();
 
   return `
   <div class="pn">
-    <h3>Banca, Risco Diário & Acumulado Geral (WIN)</h3>
+    <h3>Banca & Acumulado Geral (WIN)</h3>
     <div class="ff" style="margin-bottom:14px">
-      <label>Saldo inicial da banca (R$)<input id="tbanca" type="number" step="0.01" value="${S.bancaIni || ''}" placeholder="Ex: 2000,00"></label>
-      <label>Meta diária (R$)<input id="trmetadia" type="number" step="0.01" min="0" value="${S.tradeMetaDia || ''}" placeholder="Ex: 250,00"></label>
-      <label>Stop diário (R$)<input id="trstopdia" type="number" step="0.01" min="0" value="${S.tradeStopDia || ''}" placeholder="Ex: 150,00"></label>
+      <label>Saldo inicial da banca (R$)<input id="tbanca" type="number" step="0.01" value="${S.bancaIni||''}" placeholder="Ex: 2000,00"></label>
     </div>
     <div class="kp" style="margin-bottom:0">
       <div><span>Saldo Inicial</span><b>${brl(bancaIni)}</b></div>
-      <div><span>Acumulado Total</span><b style="color:${acumTotal >= 0 ? 'var(--ok)' : 'var(--bad)'}">${sbrl(acumTotal)}</b></div>
-      <div><span>Patrimônio Atual</span><b style="color:${patrimonioAtual >= bancaIni ? 'var(--ok)' : 'var(--bad)'}">${brl(patrimonioAtual)}</b></div>
-      <div><span>Metas / Stops no Mês</span><b>${metaDia ? metaHits + 'G' : '—'} / ${stopDia ? stopHits + 'L' : '—'}</b><small style="color:var(--mute);font-size:12px">${activeDays.length} dia(s) operado(s)</small></div>
+      <div><span>Acumulado Total</span><b style="color:${acumTotal>=0?'var(--ok)':'var(--bad)'}">${sbrl(acumTotal)}</b></div>
+      <div><span>Patrimônio Atual</span><b style="color:${patrimonioAtual>=bancaIni?'var(--ok)':'var(--bad)'}">${brl(patrimonioAtual)}</b></div>
+      <div><span>Total de Operações</span><b>${all.length}</b></div>
     </div>
   </div>
 
   <div class="pn"><h3>Registrar trade (Mini Índice - WIN)</h3><div class="ff">
-    <label>Resultado<select id="trres"><option value="gain">Gain (+)</option><option value="loss">Loss (-)</option></select></label>
+    <label>Resultado<select id="trres"><option value="gain">Gain (+)</option><option value="loss">Loss (−)</option></select></label>
     <label>Valor líquido (R$)<input id="trval" type="number" step="0.01" min="0" inputmode="decimal" placeholder="0,00"></label>
     <label>Direção<select id="trside"><option value="Compra">Compra</option><option value="Venda">Venda</option></select></label>
     <label>Contratos<input id="trcts" type="number" min="1" step="1" value="1"></label>
     <label>Pontos (opcional)<input id="trpts" type="number" step="5" placeholder="Ex: 250"></label>
-    <label>Estratégia / Setup<input id="trsetup" list="tsetuplist" placeholder="Ex: Pullback"><datalist id="tsetuplist">${allSetups.map(s => `<option value="${esc(s)}">`).join('')}</datalist></label>
+    <label>Estratégia / Setup<input id="trsetup" list="tsetuplist" placeholder="Ex: Pullback"><datalist id="tsetuplist">${allSetups.map(s=>`<option value="${esc(s)}">`).join('')}</datalist></label>
     <label>Data<input id="trdate" type="date" value="${TODAY}"></label>
     <label>Observação<input id="trnote" placeholder="Opcional"></label>
     <button class="btn pri" type="button" id="tadd">Lançar trade</button>
@@ -1912,70 +1751,56 @@ function tradesView(){
 
   <div class="head" style="align-items:center;margin-bottom:12px">
     <button class="tab" type="button" data-tm="-1" aria-label="Mês anterior">‹</button>
-    <h2 style="text-transform:capitalize">${new Date(Y, Mo - 1, 1).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })}</h2>
+    <h2 style="text-transform:capitalize">${new Date(Y,Mo-1,1).toLocaleDateString('pt-BR',{month:'long',year:'numeric'})}</h2>
     <button class="tab" type="button" data-tm="1" aria-label="Próximo mês">›</button>
   </div>
 
   <div class="kp">
-    <div><span>Resultado do Mês</span><b style="color:${resMes >= 0 ? 'var(--ok)' : 'var(--bad)'}">${sbrl(resMes)}</b></div>
+    <div><span>Resultado do Mês</span><b style="color:${resMes>=0?'var(--ok)':'var(--bad)'}">${sbrl(resMes)}</b></div>
     <div><span>Taxa de Acerto</span><b>${winRate}% <small style="font-size:12px;color:var(--mute)">(${gains.length}G / ${losses.length}L)</small></b></div>
     <div><span>Payoff (Média G/L)</span><b>${payoff}</b></div>
-    <div><span>Saldo de Pontos</span><b style="color:${ptsMes >= 0 ? 'var(--ok)' : 'var(--bad)'}">${ptsMes > 0 ? '+' : ''}${ptsMes} pts</b></div>
+    <div><span>Saldo de Pontos</span><b style="color:${ptsMes>=0?'var(--ok)':'var(--bad)'}">${ptsMes>0?'+':''}${ptsMes} pts</b></div>
   </div>
 
   <div class="pn"><h3>Resultado diário no mês</h3>
-    <div class="lg">
-      <span><i style="background:var(--ok)"></i>Dia positivo</span>
-      <span><i style="background:var(--bad)"></i>Dia negativo</span>
-      ${metaDia ? `<span><i style="background:var(--acc)"></i>Meta (${brl(metaDia)})</span>` : ''}
-      ${stopDia ? `<span><i style="background:#D08A12"></i>Stop (-${brl(stopDia)})</span>` : ''}
-    </div>
+    <div class="lg"><span><i style="background:var(--ok)"></i>Dia positivo</span><span><i style="background:var(--bad)"></i>Dia negativo</span></div>
     <svg class="ch" viewBox="0 0 600 148" role="img" aria-label="Resultado diário de trades no mês">
       <line x1="0" x2="600" y1="${midY}" y2="${midY}" style="stroke:var(--line)"/>
-      ${metaY ? `<line x1="0" x2="600" y1="${metaY}" y2="${metaY}" stroke-dasharray="4 3" style="stroke:var(--acc)"/>` : ''}
-      ${stopY ? `<line x1="0" x2="600" y1="${stopY}" y2="${stopY}" stroke-dasharray="4 3" style="stroke:#D08A12"/>` : ''}
       <text x="596" y="12" text-anchor="end" style="fill:var(--mute);font-size:9px">amplitude máx: ±${brl(maxAbs)}</text>
       ${dayBars}
     </svg>
   </div>
 
   <div class="pn"><h3>Desempenho por Estratégia / Setup</h3>
-    ${setupEntries.length ? setupEntries.map(([st, v]) => `<div class="cr">
-      <div class="meta"><span>${esc(st)}</span><b style="color:${v >= 0 ? 'var(--ok)' : 'var(--bad)'}">${sbrl(v)}</b></div>
-      <div class="bar"><i style="width:${Math.round((Math.abs(v) / maxSetupAbs) * 100)}%;background:${v >= 0 ? 'var(--ok)' : 'var(--bad)'}"></i></div>
-    </div>`).join('') : '<div class="empty">Nenhum trade registrado neste mês.</div>'}
+    ${setupEntries.length?setupEntries.map(([st,v])=>`<div class="cr">
+      <div class="meta"><span>${esc(st)}</span><b style="color:${v>=0?'var(--ok)':'var(--bad)'}">${sbrl(v)}</b></div>
+      <div class="bar"><i style="width:${Math.round((Math.abs(v)/maxSetupAbs)*100)}%;background:${v>=0?'var(--ok)':'var(--bad)'}"></i></div>
+    </div>`).join(''):'<div class="empty">Nenhum trade registrado neste mês.</div>'}
   </div>
 
   <div class="pn">
     <h3 style="margin-bottom:12px">Histórico de Trades do Mês</h3>
-    ${monthTrades.length ? monthTrades.map(x => `<div class="task" style="align-items:center">
-      <div class="meta" style="min-width:44px;margin:0">${x.date.slice(8)}/${x.date.slice(5, 7)}</div>
+    ${monthTrades.length?monthTrades.map(x=>`<div class="task" style="align-items:center">
+      <div class="meta" style="min-width:44px;margin:0">${x.date.slice(8)}/${x.date.slice(5,7)}</div>
       <div class="tb">
-        <div class="tt">WIN · ${esc(x.side)} (${x.cts} ct${x.cts > 1 ? 's' : ''}) ${x.pts ? `· ${x.pts > 0 ? '+' : ''}${x.pts} pts` : ''}</div>
+        <div class="tt">WIN · ${esc(x.side)} (${x.cts} ct${x.cts>1?'s':''}) ${x.pts?`· ${x.pts>0?'+':''}${x.pts} pts`:''}</div>
         <div class="meta">
           <span class="pill-tag">${esc(x.setup)}</span>
-          ${x.note ? `<span>${esc(x.note)}</span>` : ''}
+          ${x.note?`<span>${esc(x.note)}</span>`:''}
         </div>
       </div>
-      <b style="color:${x.val >= 0 ? 'var(--ok)' : 'var(--bad)'};white-space:nowrap">${sbrl(x.val)}</b>
-      <button class="btn bad sm" type="button" data-tdel="${x.id}" aria-label="Excluir trade">×</button>
+      <b style="color:${x.val>=0?'var(--ok)':'var(--bad)'};white-space:nowrap">${sbrl(x.val)}</b>
+      <button class="btn bad" type="button" data-tdel="${x.id}" aria-label="Excluir trade">×</button>
     </div>`).join('')
-    : '<div class="empty">Nenhum trade registrado neste mês.</div>'}
+    :'<div class="empty">Nenhum trade registrado neste mês.</div>'}
   </div>`;
 }
 
-(async () => {
-  try{
-    if(supabase){
-      const { data } = await supabase.auth.getSession();
-      currentUser = data?.session?.user || null;
-    }
-  }catch(e){
-    currentUser = null;
-  }
-
+/* ================= INICIALIZAÇÃO ================= */
+(async()=>{
+  const{data}=await supabase.auth.getSession();
+  currentUser=data?.session?.user||null;
   updateAuthUI();
-
   if(currentUser){
     await syncAfterLogin();
   }else{
