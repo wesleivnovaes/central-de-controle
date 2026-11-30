@@ -116,7 +116,7 @@ button:active{transform:scale(.988)}
 
 body.locked #app{filter:blur(14px);pointer-events:none;user-select:none}
 
-#app{display:grid;grid-template-columns:280px 1fr;min-height:100vh;width:100%}
+#app{display:grid;grid-template-columns:284px 1fr;min-height:100vh;width:100%}
 
 aside{
   background:var(--panel);
@@ -126,7 +126,7 @@ aside{
   padding:22px 14px;
   display:flex;
   flex-direction:column;
-  gap:4px;
+  gap:5px;
   position:sticky;
   top:0;
   height:100vh;
@@ -139,7 +139,7 @@ aside{
   justify-content:space-between;
   gap:8px;
   font:700 20px 'Bricolage Grotesque',sans-serif;
-  padding:0 8px 14px;
+  padding:0 6px 12px;
 }
 .brand-mark{display:inline-flex;align-items:center;gap:9px}
 .brand-gem{
@@ -147,23 +147,46 @@ aside{
   background:linear-gradient(135deg,var(--acc),var(--ok));
   box-shadow:0 0 14px color-mix(in srgb,var(--acc) 55%,transparent);
 }
+
+/* Seletor de Tema Moderno */
 .theme-bar{
-  display:flex;gap:2px;background:var(--panel-2);padding:3px;
-  border-radius:10px;border:1px solid var(--line-soft);
+  display:inline-grid;
+  grid-auto-flow:column;
+  gap:2px;
+  background:color-mix(in srgb,var(--panel-2) 78%,var(--acc-soft));
+  padding:3px;
+  border-radius:12px;
+  border:1px solid var(--line);
+  box-shadow:inset 0 1px 2px rgba(0,0,0,.06);
 }
 .theme-bar button{
-  border:0;background:none;border-radius:7px;padding:3px 7px;
-  font-size:11px;font-weight:600;color:var(--mute);
+  border:1px solid transparent;
+  background:transparent;
+  border-radius:9px;
+  padding:4px 8px;
+  font-size:11px;
+  font-weight:700;
+  letter-spacing:.02em;
+  color:var(--mute);
+  display:inline-flex;
+  align-items:center;
+  gap:4px;
+}
+.theme-bar button:hover{
+  color:var(--ink);
+  background:rgba(255,255,255,.28);
 }
 .theme-bar button.on{
-  background:var(--panel-solid);color:var(--ink);
-  box-shadow:0 2px 6px rgba(0,0,0,.1);
+  background:linear-gradient(135deg,var(--acc),color-mix(in srgb,var(--acc) 74%,var(--ok)));
+  color:var(--accink);
+  border-color:color-mix(in srgb,var(--acc) 85%,#fff);
+  box-shadow:0 4px 12px -3px color-mix(in srgb,var(--acc) 55%,transparent);
 }
 
 .sync-badge{
   display:flex;align-items:center;gap:8px;font-size:12px;font-weight:500;color:var(--mute);
   padding:7.5px 11px;border-radius:11px;background:var(--panel-2);
-  border:1px solid var(--line-soft);margin-bottom:8px;
+  border:1px solid var(--line-soft);margin-bottom:6px;
 }
 .sync-dot{
   width:8px;height:8px;border-radius:50%;background:var(--ok);flex:none;
@@ -174,20 +197,76 @@ aside{
 
 .nav{
   display:flex;align-items:center;gap:10px;width:100%;text-align:left;
-  background:none;border:1px solid transparent;border-radius:11px;
-  padding:8.5px 11px;min-height:39px;font-weight:500;font-size:14.5px;
+  background:var(--panel-2);
+  border:1px solid var(--line-soft);
+  border-radius:12px;
+  padding:8.5px 11px;min-height:40px;font-weight:500;font-size:14px;
+  box-shadow:0 2px 6px rgba(0,0,0,.03);
 }
-.nav:hover{background:var(--panel-2);border-color:var(--line)}
+.nav:hover{
+  background:var(--panel-solid);
+  border-color:color-mix(in srgb,var(--acc) 45%,var(--line));
+  transform:translateX(2px);
+}
 .nav.on{
-  background:var(--ink);color:var(--bg);font-weight:600;
-  box-shadow:0 8px 18px -6px rgba(0,0,0,.28);
+  background:linear-gradient(135deg,color-mix(in srgb,var(--acc) 22%,var(--panel-solid)),var(--panel-solid));
+  color:var(--ink);
+  font-weight:700;
+  border-color:var(--acc);
+  box-shadow:0 8px 20px -6px color-mix(in srgb,var(--acc) 36%,transparent), inset 0 1px 0 rgba(255,255,255,.35);
 }
-.nav .dot{width:9px;height:9px;border-radius:3px;flex:none}
+.nav .dot{
+  width:9px;height:9px;border-radius:3.5px;flex:none;
+  box-shadow:0 0 0 2px rgba(255,255,255,.25);
+}
 .nav .n{
-  margin-left:auto;font-size:11px;font-weight:600;padding:1px 7px;
+  margin-left:auto;font-size:11px;font-weight:700;padding:2px 7.5px;
   border-radius:999px;background:var(--panel-2);color:var(--mute);
+  border:1px solid var(--line-soft);
 }
-.nav.on .n{background:rgba(255,255,255,.16);color:inherit}
+.nav.on .n{
+  background:var(--acc);
+  color:var(--accink);
+  border-color:transparent;
+}
+
+/* Botões de Assunto no Modal de Tarefa */
+.sub-pill-grid{
+  display:flex;
+  flex-wrap:wrap;
+  gap:7px;
+  padding:8px;
+  border-radius:13px;
+  background:var(--panel-2);
+  border:1px solid var(--line-soft);
+}
+.sub-pill{
+  display:inline-flex;
+  align-items:center;
+  gap:7px;
+  padding:6px 11px;
+  border-radius:10px;
+  border:1px solid var(--line-soft);
+  background:var(--panel-solid);
+  color:var(--ink);
+  font-size:12.5px;
+  font-weight:600;
+  box-shadow:0 2px 6px rgba(0,0,0,.04);
+}
+.sub-pill:hover{
+  border-color:var(--sub-c,var(--acc));
+  transform:translateY(-1px);
+}
+.sub-pill i{
+  width:8px;height:8px;border-radius:3px;
+  background:var(--sub-c,var(--acc));
+  display:inline-block;
+}
+.sub-pill.on{
+  background:linear-gradient(135deg,color-mix(in srgb,var(--sub-c,var(--acc)) 26%,var(--panel-solid)),var(--panel-solid));
+  border-color:var(--sub-c,var(--acc));
+  box-shadow:0 6px 16px -5px color-mix(in srgb,var(--sub-c,var(--acc)) 55%,transparent);
+}
 
 .side-sep{height:1px;background:var(--line-soft);margin:8px 6px}
 .ghost{
@@ -332,7 +411,7 @@ dialog{
   background:var(--panel-solid);
   backdrop-filter:blur(22px) saturate(145%);
   -webkit-backdrop-filter:blur(22px) saturate(145%);
-  color:var(--ink);padding:24px;width:min(530px,94vw);max-height:90vh;box-shadow:var(--shadow-lg);
+  color:var(--ink);padding:24px;width:min(550px,94vw);max-height:90vh;box-shadow:var(--shadow-lg);
 }
 dialog::backdrop{background:rgba(5,12,17,.64);backdrop-filter:blur(8px)}
 .f{display:grid;gap:13px}
@@ -1051,23 +1130,29 @@ function renderSubjectTasks(id){
     grp('Concluídas',T.filter(t=>t.done),0);
 }
 
+const THEME_OPTS=[
+  {k:'auto',icon:'◐',lbl:'Auto'},
+  {k:'light',icon:'☀',lbl:'Claro'},
+  {k:'dark',icon:'☾',lbl:'Escuro'}
+];
+
 function render(){
   applyTheme();
   $('#side').innerHTML=
     '<div class="brand"><span class="brand-mark"><span class="brand-gem"></span><span>Central</span></span><div class="theme-bar" role="group" aria-label="Tema">'+
-    ['auto','light','dark'].map(t=>`<button class="${(S.theme||'auto')===t?'on':''}" data-th="${t}">${t==='auto'?'Auto':t==='light'?'Claro':'Escuro'}</button>`).join('')+
+    THEME_OPTS.map(t=>`<button type="button" class="${(S.theme||'auto')===t.k?'on':''}" data-th="${t.k}"><span aria-hidden="true">${t.icon}</span><span>${t.lbl}</span></button>`).join('')+
     '</div></div>'+
     `<div class="sync-badge"><span class="sync-dot ${syncState==='busy'?'busy':syncState==='err'?'err':''}"></span><span class="sync-txt">${esc(syncLabel)}</span></div>`+
-    `<button class="nav ${view==='inicio'?'on':''}" data-v="inicio"><span class="dot" style="background:var(--ok)"></span>Início</button>`+
-    `<button class="nav ${view==='hoje'?'on':''}" data-v="hoje"><span class="dot" style="background:var(--acc)"></span>Hoje<span class="n mono">${S.tasks.filter(t=>!t.done&&t.date&&t.date<=TODAY).length}</span></button>`+
-    S.subs.map(s=>`<button class="nav ${view===s.id?'on':''}" data-v="${s.id}"><span class="dot" style="background:${s.color}"></span>${esc(s.name)}<span class="n mono">${pend(s.id)}</span></button>`).join('')+
-    `<button class="nav ${view==='gastos'?'on':''}" data-v="gastos"><span class="dot" style="background:var(--mute)"></span>Gastos por mês</button>`+
+    `<button type="button" class="nav ${view==='inicio'?'on':''}" data-v="inicio"><span class="dot" style="background:var(--ok)"></span>Início</button>`+
+    `<button type="button" class="nav ${view==='hoje'?'on':''}" data-v="hoje"><span class="dot" style="background:var(--acc)"></span>Hoje<span class="n mono">${S.tasks.filter(t=>!t.done&&t.date&&t.date<=TODAY).length}</span></button>`+
+    S.subs.map(s=>`<button type="button" class="nav ${view===s.id?'on':''}" style="--sub-c:${s.color}" data-v="${s.id}"><span class="dot" style="background:${s.color}"></span>${esc(s.name)}<span class="n mono">${pend(s.id)}</span></button>`).join('')+
+    `<button type="button" class="nav ${view==='gastos'?'on':''}" data-v="gastos"><span class="dot" style="background:var(--mute)"></span>Gastos por mês</button>`+
     '<div class="side-sep"></div>'+
-    '<button class="ghost" id="ns">+ Novo assunto</button>'+
-    '<button class="ghost" id="pz">Personalizar cores</button>'+
-    '<button class="ghost" id="syncnow">Sincronizar agora</button>'+
-    '<button class="ghost" id="bk">Backup dos dados</button>'+
-    '<button class="ghost" id="logoutbtn" style="color:var(--bad)">Sair da conta</button>';
+    '<button type="button" class="ghost" id="ns">+ Novo assunto</button>'+
+    '<button type="button" class="ghost" id="pz">Personalizar cores</button>'+
+    '<button type="button" class="ghost" id="syncnow">Sincronizar agora</button>'+
+    '<button type="button" class="ghost" id="bk">Backup dos dados</button>'+
+    '<button type="button" class="ghost" id="logoutbtn" style="color:var(--bad)">Sair da conta</button>';
 
   const m=$('#main');
   if(view==='inicio'){
@@ -1198,10 +1283,14 @@ function drawT(){
   $('#dt').innerHTML=`<div class="f">
     <h2>Editar tarefa</h2>
     <label>O que fazer<input id="tt" value="${esc(cur.title)}"></label>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
-      <label>Assunto<select id="ts">${S.subs.map(s=>`<option value="${s.id}" ${s.id===cur.sub?'selected':''}>${esc(s.name)}</option>`).join('')}</select></label>
-      <label>Categoria<select id="tc">${catOpts()}</select></label>
+    <div>
+      <label style="margin-bottom:6px">Assunto</label>
+      <div class="sub-pill-grid" role="group" aria-label="Selecionar assunto">
+        ${S.subs.map(s=>`<button type="button" class="sub-pill ${s.id===cur.sub?'on':''}" style="--sub-c:${s.color}" data-pick-sub="${s.id}"><i></i><span>${esc(s.name)}</span></button>`).join('')}
+      </div>
+      <select id="ts" style="display:none">${S.subs.map(s=>`<option value="${s.id}" ${s.id===cur.sub?'selected':''}>${esc(s.name)}</option>`).join('')}</select>
     </div>
+    <label>Categoria<select id="tc">${catOpts()}</select></label>
     <div class="row">
       <label>Dia<input type="date" id="td" value="${esc(cur.date)}"></label>
       <label>Horário<input type="time" id="th" value="${esc(cur.time)}"></label>
@@ -1269,7 +1358,7 @@ function grab(){
   if(!cur||!$('#tt'))return;
   cur.title=$('#tt').value.trim()||'Sem título';
   cur.cat=$('#tc')?$('#tc').value:cur.cat;
-  cur.sub=$('#ts').value;
+  cur.sub=$('#ts')?$('#ts').value:cur.sub;
   cur.date=$('#td').value;
   cur.time=$('#th').value;
   cur.val=$('#tv').value;
@@ -1372,6 +1461,12 @@ document.addEventListener('click',async e=>{
     S.theme=g('data-th').dataset.th;
     save();render();
     notify(S.theme==='auto'?'Tema automático ativado.':S.theme==='dark'?'Tema escuro ativado.':'Tema claro ativado.');
+  }
+  else if(g('data-pick-sub')){
+    grab();
+    cur.sub=g('data-pick-sub').dataset.pickSub;
+    cur.cat='';
+    drawT();
   }
   else if(g('data-v')){
     const el=g('data-v');
