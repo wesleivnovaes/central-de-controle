@@ -288,7 +288,7 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const $=s=>document.querySelector(s),uid=()=>Math.random().toString(36).slice(2,9);
 const COL=['#0E7C86','#C4472F','#6B5BD2','#D08A12','#2F8F4E','#B4408C'];
-const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'>','"':'&quot;'}[c]));
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&','<':'<','>':'>','"':'"'}[c]));
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const TODAY=iso(new Date());
 const CUR_MONTH=TODAY.slice(0,7);
@@ -1084,16 +1084,53 @@ function grab(){
   cur.note=$('#tn').value;
 }
 
-function openS(s){
+function grabSub(){
+  if(!csub||!$('#sn'))return;
+  csub.name=$('#sn').value;
+  csub.cats=csub.cats||[];
+}
+
+function addSubCat(){
+  grabSub();
+  const inp=$('#scatnew');
+  const val=(inp?.value||'').trim();
+  if(!val)return;
+  if(!csub.cats.some(c=>c.toLowerCase()===val.toLowerCase())){
+    csub.cats.push(val);
+  }
+  drawS();
+  $('#scatnew')?.focus();
+}
+
+function openS(s,focusCat=false){
   csub=s?{...s,cats:[...(s.cats||[])]}:{id:uid(),name:'',color:COL[S.subs.length%COL.length],cats:[],isNew:true};
-  delArm=false;drawS();$('#ds').showModal();
+  delArm=false;
+  drawS();
+  if(!$('#ds').open)$('#ds').showModal();
+  if(focusCat)setTimeout(()=>$('#scatnew')?.focus(),20);
 }
 
 function drawS(){
+  csub.cats=csub.cats||[];
   $('#ds').innerHTML=`<div class="f">
     <h2>${csub.isNew?'Novo assunto':'Editar assunto'}</h2>
-    <label>Nome<input id="sn" value="${esc(csub.name)}"></label>
-    <label>Categorias (separadas por vírgula)<input id="sc" value="${esc((csub.cats||[]).join(', '))}"></label>
+    <label>Nome<input id="sn" value="${esc(csub.name)}" placeholder="Ex: Polícia Militar"></label>
+    <div>
+      <label style="margin-bottom:6px">Categorias do assunto</label>
+      <div style="display:flex;gap:6px;margin-bottom:8px">
+        <input id="scatnew" placeholder="Nova categoria e aperte +" style="padding:8px 10px;font-size:14px">
+        <button class="btn" type="button" id="scatadd">+</button>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        ${csub.cats.length
+          ? csub.cats.map((cat,idx)=>`<span class="pill-tag" style="display:inline-flex;align-items:center;gap:6px;padding:4px 9px">
+              <span>${esc(cat)}</span>
+              <button type="button" data-catrm="${idx}" aria-label="Remover ${esc(cat)}" style="border:0;background:none;color:var(--bad);font-weight:700;padding:0;line-height:1">×</button>
+            </span>`).join('')
+          : '<span class="meta">Nenhuma categoria adicionada ainda.</span>'
+        }
+      </div>
+    </div>
     <div class="sw">${PAL.map(c=>`<button type="button" data-sc="${c}" class="${c===csub.color?'on':''}" style="background:${c}" aria-label="Cor ${c}"></button>`).join('')}</div>
     <div class="acts">
       ${csub.isNew?'':`<button class="btn bad" type="button" id="sdel">${delArm?'Confirmar: apaga tarefas e arquivos':'Excluir'}</button>`}
@@ -1177,10 +1214,17 @@ document.addEventListener('click',async e=>{
     const idx=+g('data-subrm').dataset.subrm;
     grab();cur.subs.splice(idx,1);drawT();
   }
+  else if(id==='scatadd'){addSubCat()}
+  else if(g('data-catrm')){
+    grabSub();
+    csub.cats.splice(+g('data-catrm').dataset.catrm,1);
+    drawS();
+  }
+  else if(id==='addcatquick'){openS(sub(view),true)}
   else if(g('data-sc')){
-    csub.name=$('#sn').value;
-    csub.cats=$('#sc').value.split(',').map(x=>x.trim()).filter(Boolean);
-    csub.color=g('data-sc').dataset.sc;drawS();
+    grabSub();
+    csub.color=g('data-sc').dataset.sc;
+    drawS();
   }
   else if(g('data-f')){fcat=g('data-f').dataset.f;render()}
   else if(g('data-fo')){
@@ -1232,15 +1276,19 @@ document.addEventListener('click',async e=>{
     else{S.tasks=S.tasks.filter(x=>x.id!==cur.id);save();$('#dt').close();render();notify('Tarefa excluída.')}
   }
   else if(id==='ssv'){
-    csub.name=$('#sn').value.trim()||'Novo assunto';
-    csub.cats=$('#sc').value.split(',').map(x=>x.trim()).filter(Boolean);
+    grabSub();
+    const pendingCat=($('#scatnew')?.value||'').trim();
+    if(pendingCat&&!csub.cats.some(c=>c.toLowerCase()===pendingCat.toLowerCase())){
+      csub.cats.push(pendingCat);
+    }
+    csub.name=csub.name.trim()||'Novo assunto';
     const{isNew,...s}=csub;
     if(isNew){S.subs.push(s);view=s.id;mode=defaultModeFor(s);notify('Assunto criado.')}
     else{S.subs[S.subs.findIndex(x=>x.id===s.id)]=s;notify('Assunto atualizado.')}
     save();$('#ds').close();render();
   }
   else if(id==='sdel'){
-    if(!delArm){csub.name=$('#sn').value;delArm=true;drawS()}
+    if(!delArm){grabSub();delArm=true;drawS()}
     else{
       S.tasks=S.tasks.filter(t=>t.sub!==csub.id);
       S.files=S.files.filter(f=>f.sub!==csub.id);
@@ -1257,6 +1305,7 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Enter'&&e.target.id==='tdriveurl'){e.preventDefault();addDriveLinkToTask()}
   if(e.key==='Enter'&&e.target.id==='fdriveurl'){e.preventDefault();addDriveLinkToFiles()}
   if(e.key==='Enter'&&e.target.id==='subin'){e.preventDefault();$('#subadd')?.click()}
+  if(e.key==='Enter'&&e.target.id==='scatnew'){e.preventDefault();addSubCat()}
 });
 
 document.addEventListener('input',e=>{
@@ -1288,7 +1337,9 @@ document.addEventListener('change',async e=>{
 });
 
 const catOpts=()=>['',...(sub(cur.sub).cats||[])].map(c=>`<option value="${esc(c)}" ${c===cur.cat?'selected':''}>${c?esc(c):'Sem categoria'}</option>`).join('');
-const catbar=s=>!(s.cats||[]).length?'':'<div class="tabs" style="margin:0 0 12px;flex-wrap:wrap">'+['',...s.cats].map(c=>`<button class="tab ${fcat===c?'on':''}" data-f="${esc(c)}">${c?esc(c):'Todas'}</button>`).join('')+'</div>';
+const catbar=s=>'<div class="tabs" style="margin:0 0 12px;flex-wrap:wrap">'+
+  ((s.cats||[]).length?['',...s.cats].map(c=>`<button class="tab ${fcat===c?'on':''}" data-f="${esc(c)}">${c?esc(c):'Todas'}</button>`).join(''):'')+
+  '<button class="tab" type="button" id="addcatquick">+ Categoria</button></div>';
 
 function gastos(){
   const gs=S.subs.find(isFin);
