@@ -644,7 +644,7 @@ function notify(msg){
   el.textContent=msg;
   el.classList.add('show');
   clearTimeout(toastTm);
-  toastTm=setTimeout(()=>el.classList.remove('show'),2600);
+  toastTm=setTimeout(()=>el.classList.remove('show'),3000);
 }
 
 function setSyncStatus(st,lbl){
@@ -665,8 +665,8 @@ const PM_ORD_KINDS=[
 
 const PM_EXTRA_TYPES=['DEJEM','Atividade Delegada','Operação Especial','Reforço Operacional','Outro'];
 
-function getPmOrdForDate(dateStr){
-  return (S.pmOrd||[]).find(x=>x.date===dateStr)||null;
+function getPmOrdListForDate(dateStr){
+  return (S.pmOrd||[]).filter(x=>x.date===dateStr);
 }
 
 function getPmExtrasForDate(dateStr){
@@ -681,6 +681,122 @@ function pmOrdLabel(kind){
   return PM_ORD_KINDS.find(k=>k.key===kind)?.label||kind;
 }
 
+function timeToMinutes(hhmm){
+  if(!hhmm||!/^\d{2}:\d{2}$/.test(hhmm))return null;
+  const [h,m]=hhmm.split(':').map(Number);
+  return h*60+m;
+}
+
+function normalizeTimeRange(startStr,endStr){
+  const s=timeToMinutes(startStr);
+  const e=timeToMinutes(endStr);
+  if(s===null||e===null)return null;
+  return {start:s,end:e<=s?e+1440:e};
+}
+
+function rangesOverlap(r1,r2){
+  if(!r1||!r2)return false;
+  return r1.start<r2.end && r2.start<r1.end;
+}
+
+function findTimeConflictOnDate(dateStr,startStr,endStr){
+  const newRange=normalizeTimeRange(startStr,endStr);
+  if(!newRange)return null;
+
+  for(const o of getPmOrdListForDate(dateStr)){
+    const r=normalizeTimeRange(o.timeStart,o.timeEnd);
+    if(rangesOverlap(newRange,r)){
+      return `${pmOrdLabel(o.kind)} (${o.timeStart} às ${o.timeEnd})`;
+    }
+  }
+  for(const ex of getPmExtrasForDate(dateStr)){
+    const r=normalizeTimeRange(ex.timeStart,ex.timeEnd);
+    if(rangesOverlap(newRange,r)){
+      return `${ex.activityType} (${ex.timeStart} às ${ex.timeEnd})`;
+    }
+  }
+  return null;
+}
+
+function parseMonthDaysSequence(raw,maxDay){
+  const parts=String(raw||'').split(/[,\s;]+/).map(x=>x.trim()).filter(Boolean);
+  if(!parts.length)return {days:[],invalid:[]};
+  const set=new Set();
+  const invalid=[];
+
+  for(const p of parts){
+    const rangeMatch=p.match(/^(\d{1,2})\s*[-–]\s*(\d{1,2})$/);
+    if(rangeMatch){
+      const a=parseInt(rangeMatch[1],10);
+      const b=parseInt(rangeMatch[2],10);
+      if(a<1||b<1||a>maxDay||b>maxDay||a>b){
+        invalid.push(p);
+        continue;
+      }
+      for(let d=a;d<=b;d++)set.add(d);
+      continue;
+    }
+    if(/^\d{1,2}$/.test(p)){
+      const d=parseInt(p,10);
+      if(d<1||d>maxDay){
+        invalid.push(p);
+        continue;
+      }
+      set.add(d);
+      continue;
+    }
+    invalid.push(p);
+  }
+
+  return {days:[...set].sort((x,y)=>x-y),invalid};
+}
+
+function applyCopomSequence(){
+  const raw=($('#pm-copom-seq')?.value||'').trim();
+  const extraLoc=($('#pm-copom-loc')?.value||'').trim();
+  const note=($('#pm-copom-note')?.value||'').trim();
+  const Y=+pmMonth.slice(0,4),Mo=+pmMonth.slice(5),nd=new Date(Y,Mo,0).getDate();
+
+  const {days,invalid}=parseMonthDaysSequence(raw,nd);
+  if(!days.length){
+    $('#pm-copom-seq')?.focus();
+    notify('Informe os dias do mês (ex.: 1, 4, 7-10, 15).');
+    return;
+  }
+
+  const loc=extraLoc?'COPOM · '+extraLoc:'COPOM';
+  let added=0,conflicts=0;
+
+  for(const d of days){
+    const dateStr=`${pmMonth}-${String(d).padStart(2,'0')}`;
+    const conflict=findTimeConflictOnDate(dateStr,'06:00','18:00');
+    if(conflict){
+      conflicts++;
+      continue;
+    }
+    S.pmOrd.push({
+      id:uid(),
+      date:dateStr,
+      kind:'ordinario',
+      loc,
+      timeStart:'06:00',
+      timeEnd:'18:00',
+      note
+    });
+    added++;
+  }
+
+  pmSelDate=`${pmMonth}-${String(days[0]).padStart(2,'0')}`;
+  save();
+  render();
+
+  const parts=[];
+  if(added)parts.push(`${added} dia(s) lançados no COPOM (06:00–18:00)`);
+  if(conflicts)parts.push(`${conflicts} com conflito de horário`);
+  if(invalid.length)parts.push(`inválidos: ${invalid.join(', ')}`);
+  notify(parts.join(' · ')||'Nenhum registro adicionado.');
+}
+
 function savePmOrdinaria(){
   const date=$('#pm-ord-date')?.value||pmSelDate||TODAY;
   const kind=$('#pm-ord-kind')?.value||'ordinario';
@@ -689,15 +805,23 @@ function savePmOrdinaria(){
   const timeEnd=$('#pm-ord-end')?.value||'';
   const note=($('#pm-ord-note')?.value||'').trim();
 
-  const existing=getPmOrdForDate(date);
-  if(existing){
-    notify(`O dia ${fd(date)} já está registrado na escala ordinária (${pmOrdLabel(existing.kind)}). Exclua o registro atual antes de lançar novamente.`);
+  if(kind==='ordinario' && (!timeStart || !timeEnd)){
+    notify('Informe os horários de Início e Fim da Atividade Ordinária.');
     return;
   }
 
-  if(kind==='ordinario' && getPmExtrasForDate(date).length){
-    notify(`O dia ${fd(date)} já possui atividade extraordinária lançada. Remova a extraordinária primeiro para marcar serviço ordinário.`);
-    return;
+  if(timeStart && timeEnd){
+    const conflict=findTimeConflictOnDate(date,timeStart,timeEnd);
+    if(conflict){
+      notify(`Conflito de horário em ${fd(date)}: já existe "${conflict}" nesse período.`);
+      return;
+    }
+  }else{
+    const existingSameStatus=getPmOrdListForDate(date).find(x=>x.kind===kind && !x.timeStart && !x.timeEnd);
+    if(existingSameStatus){
+      notify(`O dia ${fd(date)} já possui o status "${pmOrdLabel(kind)}" registrado sem horário.`);
+      return;
+    }
   }
 
   S.pmOrd.push({
@@ -719,13 +843,6 @@ function savePmOrdinaria(){
 
 function addPmExtra(){
   const date=$('#pm-ex-date')?.value||pmSelDate||TODAY;
-  const ord=getPmOrdForDate(date);
-
-  if(ord && ord.kind==='ordinario'){
-    notify(`Bloqueado: no dia ${fd(date)} você está em Atividade Ordinária. Só é permitido lançar extraordinária em dia de Folga, Troca de Serviço, Afastamento ou livre.`);
-    return;
-  }
-
   const typeSel=$('#pm-ex-type')?.value||'DEJEM';
   const customType=($('#pm-ex-custom')?.value||'').trim();
   const activityType=typeSel==='Outro'&&customType?customType:typeSel;
@@ -734,6 +851,17 @@ function addPmExtra(){
   const timeEnd=$('#pm-ex-end')?.value||'';
   const val=Math.max(0,Math.round((parseFloat($('#pm-ex-val')?.value)||0)*100)/100);
   const note=($('#pm-ex-note')?.value||'').trim();
+
+  if(!timeStart || !timeEnd){
+    notify('Informe os horários de Início e Fim da atividade extraordinária.');
+    return;
+  }
+
+  const conflict=findTimeConflictOnDate(date,timeStart,timeEnd);
+  if(conflict){
+    notify(`Conflito de horário em ${fd(date)}: já existe "${conflict}" nesse mesmo período.`);
+    return;
+  }
 
   if(!loc){
     $('#pm-ex-loc')?.focus();
@@ -793,23 +921,24 @@ async function addPmPdf(fileList){
 
 function pmView(){
   const Y=+pmMonth.slice(0,4),Mo=+pmMonth.slice(5),nd=new Date(Y,Mo,0).getDate();
-  const firstWeekday=new Date(Y,Mo-1,1).getDay(); // 0 = Dom
+  const firstWeekday=new Date(Y,Mo-1,1).getDay();
   const monthLabel=new Date(Y,Mo-1,1).toLocaleDateString('pt-BR',{month:'long',year:'numeric'});
 
-  const monthOrd=(S.pmOrd||[]).filter(x=>x.date.slice(0,7)===pmMonth).sort((a,b)=>a.date<b.date?-1:1);
-  const monthExtra=(S.pmExtra||[]).filter(x=>x.date.slice(0,7)===pmMonth).sort((a,b)=>a.date<b.date?-1:1);
+  const monthOrd=(S.pmOrd||[]).filter(x=>x.date.slice(0,7)===pmMonth).sort((a,b)=>(a.date+a.timeStart)<(b.date+b.timeStart)?-1:1);
+  const monthExtra=(S.pmExtra||[]).filter(x=>x.date.slice(0,7)===pmMonth).sort((a,b)=>(a.date+a.timeStart)<(b.date+b.timeStart)?-1:1);
   const monthPdfs=(S.pmPdfs||[]).filter(x=>x.month===pmMonth);
 
   const ordCount=monthOrd.filter(x=>x.kind==='ordinario').length;
-  const freeCount=monthOrd.filter(x=>isFreeStatus(x.kind)).length;
   const totalReceive=monthExtra.reduce((a,x)=>a+(Number(x.val)||0),0);
   const dejemTotal=monthExtra.filter(x=>/dejem/i.test(x.activityType)).reduce((a,x)=>a+(Number(x.val)||0),0);
   const delTotal=monthExtra.filter(x=>/delegada/i.test(x.activityType)).reduce((a,x)=>a+(Number(x.val)||0),0);
 
-  const selOrd=getPmOrdForDate(pmSelDate);
+  const selOrdList=getPmOrdListForDate(pmSelDate);
   const selExtras=getPmExtrasForDate(pmSelDate);
-  const ordBlocked=Boolean(selOrd&&selOrd.kind==='ordinario');
-  const freeAllowed=Boolean(selOrd&&isFreeStatus(selOrd.kind));
+  const occupiedSlots=[
+    ...selOrdList.map(o=>`${pmOrdLabel(o.kind)}${o.timeStart&&o.timeEnd?` (${o.timeStart}–${o.timeEnd})`:''}`),
+    ...selExtras.map(ex=>`${ex.activityType} (${ex.timeStart}–${ex.timeEnd})`)
+  ];
 
   const weekdays=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
   let cells='';
@@ -818,23 +947,27 @@ function pmView(){
   }
   for(let d=1;d<=nd;d++){
     const dateStr=`${pmMonth}-${String(d).padStart(2,'0')}`;
-    const o=getPmOrdForDate(dateStr);
+    const oList=getPmOrdListForDate(dateStr);
     const exList=getPmExtrasForDate(dateStr);
+    const hasOrd=oList.some(x=>x.kind==='ordinario');
+    const hasFree=oList.some(x=>isFreeStatus(x.kind));
     const cls=[
       'pm-day',
       dateStr===TODAY?'is-today':'',
-      o?(o.kind==='ordinario'?'has-ord':'has-free'):'',
+      hasOrd?'has-ord':(hasFree?'has-free':''),
       exList.length?'has-extra':''
     ].filter(Boolean).join(' ');
 
-    const ordTag=o
-      ?`<span class="pm-badge ${o.kind==='ordinario'?'ord':'free'}">${esc(o.kind==='ordinario'?'Ordinária':pmOrdLabel(o.kind).split(' ')[0])}</span>`
-      :'';
-    const exTags=exList.map(ex=>`<span class="pm-badge extra">${esc(ex.activityType)} · ${brl(ex.val)}</span>`).join('');
+    const ordTags=oList.map(o=>{
+      const shortName=o.kind==='ordinario'?'Ordinária':pmOrdLabel(o.kind).split(' ')[0];
+      const timeTag=o.timeStart&&o.timeEnd?` ${o.timeStart}–${o.timeEnd}`:'';
+      return `<span class="pm-badge ${o.kind==='ordinario'?'ord':'free'}">${esc(shortName+timeTag)}</span>`;
+    }).join('');
+    const exTags=exList.map(ex=>`<span class="pm-badge extra">${esc(ex.activityType)} ${ex.timeStart&&ex.timeEnd?`(${ex.timeStart}–${ex.timeEnd})`:''} · ${brl(ex.val)}</span>`).join('');
 
     cells+=`<button type="button" class="${cls}" data-pmpick="${dateStr}">
       <div class="pm-day-num"><span class="mono">${d}</span>${dateStr===pmSelDate?'<span style="font-size:10px;color:var(--acc)">●</span>':''}</div>
-      ${ordTag}
+      ${ordTags}
       ${exTags}
     </button>`;
   }
@@ -849,8 +982,18 @@ function pmView(){
     <div class="kp">
       <div><span>Previsto a Receber no Mês</span><b class="mono" style="color:var(--ok)">${brl(totalReceive)}</b></div>
       <div><span>DEJEM / Delegada</span><b class="mono" style="font-size:15px">${brl(dejemTotal)} · ${brl(delTotal)}</b></div>
-      <div><span>Dias de Ordinária</span><b class="mono" style="color:var(--acc)">${ordCount} dia${ordCount===1?'':'s'}</b></div>
-      <div><span>Folga / Troca / Afast.</span><b class="mono" style="color:var(--ok)">${freeCount} dia${freeCount===1?'':'s'}</b></div>
+      <div><span>Turnos de Ordinária</span><b class="mono" style="color:var(--acc)">${ordCount} turno${ordCount===1?'':'s'}</b></div>
+      <div><span>Atividades Extraordinárias</span><b class="mono">${monthExtra.length}</b></div>
+    </div>
+
+    <div class="pn">
+      <h3>Sequência Ordinária no COPOM (06:00 às 18:00) — ${esc(monthLabel)}</h3>
+      <div class="ff">
+        <label style="grid-column:span 2">Dias ou intervalos no mês (1 a ${nd})<input id="pm-copom-seq" placeholder="Ex: 1, 4, 7-10, 15"></label>
+        <label>Posto / Complemento (opcional)<input id="pm-copom-loc" placeholder="Ex: Despacho / Supervisor"></label>
+        <label>Observação (opcional)<input id="pm-copom-note" placeholder="Ex: Escala fixa"></label>
+        <button class="btn pri" type="button" id="pm-copom-apply">Lançar COPOM 06:00–18:00</button>
+      </div>
     </div>
 
     <div class="pn">
@@ -864,13 +1007,17 @@ function pmView(){
       <div class="pm-cal-grid">${cells}</div>
     </div>
 
+    <div class="pn" style="margin-bottom:16px">
+      <h3 style="margin-bottom:8px">Horários ocupados em ${fd(pmSelDate)}</h3>
+      ${occupiedSlots.length
+        ? `<div class="pm-conflict-box">Horários já ocupados neste dia: ${esc(occupiedSlots.join(' · '))}. Novos lançamentos no mesmo dia são permitidos desde que não coincidam com esses horários.</div>`
+        : `<div class="pm-ok-box">Nenhum horário ocupado em ${fd(pmSelDate)}. Livre para escala ordinária, folga e atividades extraordinárias.</div>`
+      }
+    </div>
+
     <div class="home-grid">
       <div class="pn" style="margin-bottom:0">
         <h3>1. Escala Ordinária, Folga, Troca ou Afastamento</h3>
-        ${selOrd
-          ? `<div class="pm-conflict-box" style="margin-bottom:10px">Dia ${fd(pmSelDate)} já registrado: ${esc(pmOrdLabel(selOrd.kind))}${selOrd.loc?' · '+esc(selOrd.loc):''}. Para alterar ou lançar novamente este dia, remova abaixo se necessário.</div>`
-          : `<div class="pm-ok-box" style="margin-bottom:10px">Dia ${fd(pmSelDate)} livre para registrar situação ordinária, folga, troca ou afastamento.</div>`
-        }
         <div class="ff">
           <label>Data<input id="pm-ord-date" type="date" value="${pmSelDate}"></label>
           <label>Situação do Dia
@@ -878,22 +1025,16 @@ function pmView(){
               ${PM_ORD_KINDS.map(k=>`<option value="${k.key}">${esc(k.label)}</option>`).join('')}
             </select>
           </label>
-          <label>Local / OPM<input id="pm-ord-loc" placeholder="Ex: 1º BPM/M, Cia, Base"></label>
+          <label>Local / OPM<input id="pm-ord-loc" placeholder="Ex: COPOM, 1º BPM/M, Cia"></label>
           <label>Início<input id="pm-ord-start" type="time"></label>
           <label>Fim<input id="pm-ord-end" type="time"></label>
           <label>Observação<input id="pm-ord-note" placeholder="Opcional"></label>
-          <button class="btn pri" type="button" id="pm-ord-save">Registrar dia</button>
+          <button class="btn pri" type="button" id="pm-ord-save">Registrar</button>
         </div>
       </div>
 
       <div class="pn" style="margin-bottom:0">
         <h3>2. Atividade Extraordinária (DEJEM / Delegada)</h3>
-        ${ordBlocked
-          ? `<div class="pm-conflict-box" style="margin-bottom:10px">Bloqueado em ${fd(pmSelDate)}: dia marcado como Atividade Ordinária. Selecione outro dia ou um dia de Folga / Troca de Serviço / Afastamento.</div>`
-          : freeAllowed
-            ? `<div class="pm-ok-box" style="margin-bottom:10px">Liberado em ${fd(pmSelDate)} (${esc(pmOrdLabel(selOrd.kind))}): você pode lançar Atividade Extraordinária neste dia.</div>`
-            : `<div class="pm-ok-box" style="margin-bottom:10px">Dia ${fd(pmSelDate)} disponível para Atividade Extraordinária.</div>`
-        }
         <div class="ff">
           <label>Data<input id="pm-ex-date" type="date" value="${pmSelDate}"></label>
           <label>Tipo de Atividade
@@ -932,7 +1073,7 @@ function pmView(){
 
     <div class="home-grid">
       <div class="pn" style="margin-bottom:0">
-        <h3>Escala Ordinária & Folgas do Mês</h3>
+        <h3>Escala Ordinária & Registros do Mês</h3>
         ${monthOrd.length
           ? monthOrd.map(o=>`<div class="task" style="align-items:center">
               <div class="meta mono" style="min-width:46px;margin:0">${o.date.slice(8)}/${o.date.slice(5,7)}</div>
@@ -1837,6 +1978,7 @@ document.addEventListener('click',async e=>{
   else if(id==='syncnow'){await syncAfterLogin();notify('Sincronização concluída!')}
   else if(g('data-pmm')){pmMonth=shiftM(pmMonth,+g('data-pmm').dataset.pmm);pmSelDate=pmMonth+'-01';render()}
   else if(g('data-pmpick')){pmSelDate=g('data-pmpick').dataset.pmpick;render()}
+  else if(id==='pm-copom-apply'){applyCopomSequence()}
   else if(id==='pm-ord-save'){savePmOrdinaria()}
   else if(id==='pm-ex-add'){addPmExtra()}
   else if(g('data-pmorddel')){
@@ -2000,6 +2142,7 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Enter'&&e.target.id==='q')addQuick();
   if(e.key==='Enter'&&e.target.id==='fa')addFin();
   if(e.key==='Enter'&&e.target.id==='trval')addTrade();
+  if(e.key==='Enter'&&e.target.id==='pm-copom-seq'){e.preventDefault();applyCopomSequence()}
   if(e.key==='Enter'&&e.target.id==='tdriveurl'){e.preventDefault();addDriveLinkToTask()}
   if(e.key==='Enter'&&e.target.id==='fdriveurl'){e.preventDefault();addDriveLinkToFiles()}
   if(e.key==='Enter'&&e.target.id==='subin'){e.preventDefault();$('#subadd')?.click()}
