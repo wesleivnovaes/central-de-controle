@@ -139,15 +139,22 @@ aside{
   align-items:center;
   justify-content:space-between;
   flex-wrap:wrap;
-  gap:6px 8px;
-  font:700 19px 'Bricolage Grotesque',sans-serif;
+  gap:8px;
   padding:0 4px 12px;
 }
-.brand-mark{display:inline-flex;align-items:center;gap:8px;flex:none}
+.brand-mark{display:inline-flex;align-items:center;gap:9px;flex:none}
 .brand-gem{
   width:11px;height:11px;border-radius:4px;
   background:linear-gradient(135deg,var(--acc),var(--ok));
   box-shadow:0 0 14px color-mix(in srgb,var(--acc) 55%,transparent);
+}
+.brand-wordmark{
+  font-family:'Bricolage Grotesque',sans-serif;
+  font-size:22px;
+  font-weight:700;
+  letter-spacing:.06em;
+  line-height:1;
+  text-transform:uppercase;
 }
 
 /* Seletor de Tema Moderno */
@@ -488,6 +495,47 @@ dialog::backdrop{background:rgba(5,12,17,.64);backdrop-filter:blur(8px)}
 .cr .meta{justify-content:space-between}
 svg.ch{width:100%;height:auto;display:block}
 
+/* Polícia Militar — Agenda & Escala */
+.pm-cal-head{
+  display:grid;grid-template-columns:repeat(7,1fr);gap:6px;
+  margin-bottom:6px;text-align:center;
+}
+.pm-cal-head span{
+  font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);
+  padding:4px 0;
+}
+.pm-cal-grid{
+  display:grid;grid-template-columns:repeat(7,1fr);gap:7px;
+}
+.pm-day{
+  min-height:94px;border-radius:12px;padding:8px;
+  background:var(--panel-2);border:1px solid var(--line-soft);
+  display:flex;flex-direction:column;gap:4px;text-align:left;
+  position:relative;
+}
+.pm-day:hover{border-color:var(--acc);background:var(--panel-solid)}
+.pm-day.empty-slot{background:transparent;border-style:dashed;opacity:.45;cursor:default}
+.pm-day.is-today{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc-soft)}
+.pm-day.has-ord{border-color:color-mix(in srgb,var(--acc) 55%,var(--line));background:color-mix(in srgb,var(--acc) 9%,var(--panel-2))}
+.pm-day.has-free{border-color:color-mix(in srgb,var(--ok) 55%,var(--line));background:color-mix(in srgb,var(--ok) 9%,var(--panel-2))}
+.pm-day.has-extra{border-color:color-mix(in srgb,#C98410 65%,var(--line));background:color-mix(in srgb,#C98410 11%,var(--panel-2))}
+.pm-day-num{font-weight:700;font-size:12.5px;display:flex;justify-content:space-between;align-items:center}
+.pm-badge{
+  font-size:10px;font-weight:700;padding:2px 6px;border-radius:6px;
+  line-height:1.2;display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.pm-badge.ord{background:var(--acc-soft);color:var(--acc)}
+.pm-badge.free{background:var(--ok-soft);color:var(--ok)}
+.pm-badge.extra{background:rgba(201,132,16,.18);color:#C98410}
+.pm-conflict-box{
+  padding:10px 12px;border-radius:11px;font-size:12.5px;font-weight:600;
+  background:var(--bad-soft);color:var(--bad);border:1px solid color-mix(in srgb,var(--bad) 35%,transparent);
+}
+.pm-ok-box{
+  padding:10px 12px;border-radius:11px;font-size:12.5px;font-weight:600;
+  background:var(--ok-soft);color:var(--ok);border:1px solid color-mix(in srgb,var(--ok) 35%,transparent);
+}
+
 /* Teste Físico */
 .taf-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;margin-bottom:18px;align-items:start}
 .taf-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
@@ -513,6 +561,11 @@ svg.ch{width:100%;height:auto;display:block}
   transition:opacity .2s ease,transform .2s ease;
 }
 #toast.show{opacity:1;transform:translateY(0)}
+
+@media (max-width:920px){
+  .pm-cal-grid{grid-template-columns:repeat(2,1fr)}
+  .pm-cal-head{display:none}
+}
 
 @media (max-width:760px){
   #app{grid-template-columns:1fr}
@@ -572,7 +625,10 @@ function defaultState(){
     meta:0,
     trades:[],
     bancaIni:0,
-    tafLogs:[]
+    tafLogs:[],
+    pmOrd:[],
+    pmExtra:[],
+    pmPdfs:[]
   };
 }
 
@@ -580,7 +636,7 @@ let S=defaultState();
 let currentUser=null;
 let syncState='ok';
 let syncLabel='Sincronizado';
-let view='inicio',mode='tarefas',cur=null,csub=null,delArm=false,fcat='',fm=CUR_MONTH,tm=CUR_MONTH,qtext='',fstatus='all';
+let view='inicio',mode='tarefas',cur=null,csub=null,delArm=false,fcat='',fm=CUR_MONTH,tm=CUR_MONTH,pmMonth=CUR_MONTH,pmSelDate=TODAY,qtext='',fstatus='all';
 
 let toastTm;
 function notify(msg){
@@ -597,6 +653,323 @@ function setSyncStatus(st,lbl){
   const dot=$('.sync-dot'),txt=$('.sync-txt');
   if(dot){dot.className='sync-dot'+(st==='busy'?' busy':st==='err'?' err':'')}
   if(txt)txt.textContent=lbl;
+}
+
+/* ================= POLÍCIA MILITAR — ORDINÁRIA, EXTRAORDINÁRIA & PDF ================= */
+const PM_ORD_KINDS=[
+  {key:'ordinario',label:'Atividade Ordinária (Serviço)',group:'ord'},
+  {key:'folga',label:'Folga',group:'free'},
+  {key:'troca',label:'Troca de Serviço',group:'free'},
+  {key:'afastamento',label:'Afastamento / Férias / Dispensa',group:'free'}
+];
+
+const PM_EXTRA_TYPES=['DEJEM','Atividade Delegada','Operação Especial','Reforço Operacional','Outro'];
+
+function getPmOrdForDate(dateStr){
+  return (S.pmOrd||[]).find(x=>x.date===dateStr)||null;
+}
+
+function getPmExtrasForDate(dateStr){
+  return (S.pmExtra||[]).filter(x=>x.date===dateStr);
+}
+
+function isFreeStatus(ordKind){
+  return ordKind==='folga'||ordKind==='troca'||ordKind==='afastamento';
+}
+
+function pmOrdLabel(kind){
+  return PM_ORD_KINDS.find(k=>k.key===kind)?.label||kind;
+}
+
+function savePmOrdinaria(){
+  const date=$('#pm-ord-date')?.value||pmSelDate||TODAY;
+  const kind=$('#pm-ord-kind')?.value||'ordinario';
+  const loc=($('#pm-ord-loc')?.value||'').trim();
+  const timeStart=$('#pm-ord-start')?.value||'';
+  const timeEnd=$('#pm-ord-end')?.value||'';
+  const note=($('#pm-ord-note')?.value||'').trim();
+
+  const existing=getPmOrdForDate(date);
+  if(existing){
+    notify(`O dia ${fd(date)} já está registrado na escala ordinária (${pmOrdLabel(existing.kind)}). Exclua o registro atual antes de lançar novamente.`);
+    return;
+  }
+
+  if(kind==='ordinario' && getPmExtrasForDate(date).length){
+    notify(`O dia ${fd(date)} já possui atividade extraordinária lançada. Remova a extraordinária primeiro para marcar serviço ordinário.`);
+    return;
+  }
+
+  S.pmOrd.push({
+    id:uid(),
+    date,
+    kind,
+    loc,
+    timeStart,
+    timeEnd,
+    note
+  });
+
+  pmMonth=date.slice(0,7);
+  pmSelDate=date;
+  save();
+  render();
+  notify('Registro da escala ordinária salvo!');
+}
+
+function addPmExtra(){
+  const date=$('#pm-ex-date')?.value||pmSelDate||TODAY;
+  const ord=getPmOrdForDate(date);
+
+  if(ord && ord.kind==='ordinario'){
+    notify(`Bloqueado: no dia ${fd(date)} você está em Atividade Ordinária. Só é permitido lançar extraordinária em dia de Folga, Troca de Serviço, Afastamento ou livre.`);
+    return;
+  }
+
+  const typeSel=$('#pm-ex-type')?.value||'DEJEM';
+  const customType=($('#pm-ex-custom')?.value||'').trim();
+  const activityType=typeSel==='Outro'&&customType?customType:typeSel;
+  const loc=($('#pm-ex-loc')?.value||'').trim();
+  const timeStart=$('#pm-ex-start')?.value||'';
+  const timeEnd=$('#pm-ex-end')?.value||'';
+  const val=Math.max(0,Math.round((parseFloat($('#pm-ex-val')?.value)||0)*100)/100);
+  const note=($('#pm-ex-note')?.value||'').trim();
+
+  if(!loc){
+    $('#pm-ex-loc')?.focus();
+    notify('Informe o local / OPM / município da atividade extraordinária.');
+    return;
+  }
+
+  S.pmExtra.push({
+    id:uid(),
+    date,
+    activityType,
+    loc,
+    timeStart,
+    timeEnd,
+    val,
+    note
+  });
+
+  pmMonth=date.slice(0,7);
+  pmSelDate=date;
+  save();
+  render();
+  notify(`${activityType} adicionada na agenda!`);
+}
+
+async function addPmPdf(fileList){
+  if(!fileList||!fileList.length)return;
+  let added=0;
+  for(const f of fileList){
+    const isPdf=f.type==='application/pdf'||/\.pdf$/i.test(f.name);
+    if(!isPdf){
+      notify('Selecione apenas arquivos em formato PDF: '+f.name);
+      continue;
+    }
+    if(f.size>5242880){
+      notify('PDF acima de 5 MB: '+f.name);
+      continue;
+    }
+    const data=await rd(f);
+    if(!data)continue;
+    S.pmPdfs.push({
+      id:uid(),
+      month:pmMonth,
+      name:f.name,
+      size:f.size,
+      uploadedAt:TODAY,
+      data
+    });
+    added++;
+  }
+  if(added){
+    save();
+    render();
+    notify(added+' escala(s) em PDF anexada(s).');
+  }
+}
+
+function pmView(){
+  const Y=+pmMonth.slice(0,4),Mo=+pmMonth.slice(5),nd=new Date(Y,Mo,0).getDate();
+  const firstWeekday=new Date(Y,Mo-1,1).getDay(); // 0 = Dom
+  const monthLabel=new Date(Y,Mo-1,1).toLocaleDateString('pt-BR',{month:'long',year:'numeric'});
+
+  const monthOrd=(S.pmOrd||[]).filter(x=>x.date.slice(0,7)===pmMonth).sort((a,b)=>a.date<b.date?-1:1);
+  const monthExtra=(S.pmExtra||[]).filter(x=>x.date.slice(0,7)===pmMonth).sort((a,b)=>a.date<b.date?-1:1);
+  const monthPdfs=(S.pmPdfs||[]).filter(x=>x.month===pmMonth);
+
+  const ordCount=monthOrd.filter(x=>x.kind==='ordinario').length;
+  const freeCount=monthOrd.filter(x=>isFreeStatus(x.kind)).length;
+  const totalReceive=monthExtra.reduce((a,x)=>a+(Number(x.val)||0),0);
+  const dejemTotal=monthExtra.filter(x=>/dejem/i.test(x.activityType)).reduce((a,x)=>a+(Number(x.val)||0),0);
+  const delTotal=monthExtra.filter(x=>/delegada/i.test(x.activityType)).reduce((a,x)=>a+(Number(x.val)||0),0);
+
+  const selOrd=getPmOrdForDate(pmSelDate);
+  const selExtras=getPmExtrasForDate(pmSelDate);
+  const ordBlocked=Boolean(selOrd&&selOrd.kind==='ordinario');
+  const freeAllowed=Boolean(selOrd&&isFreeStatus(selOrd.kind));
+
+  const weekdays=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'];
+  let cells='';
+  for(let i=0;i<firstWeekday;i++){
+    cells+=`<div class="pm-day empty-slot" aria-hidden="true"></div>`;
+  }
+  for(let d=1;d<=nd;d++){
+    const dateStr=`${pmMonth}-${String(d).padStart(2,'0')}`;
+    const o=getPmOrdForDate(dateStr);
+    const exList=getPmExtrasForDate(dateStr);
+    const cls=[
+      'pm-day',
+      dateStr===TODAY?'is-today':'',
+      o?(o.kind==='ordinario'?'has-ord':'has-free'):'',
+      exList.length?'has-extra':''
+    ].filter(Boolean).join(' ');
+
+    const ordTag=o
+      ?`<span class="pm-badge ${o.kind==='ordinario'?'ord':'free'}">${esc(o.kind==='ordinario'?'Ordinária':pmOrdLabel(o.kind).split(' ')[0])}</span>`
+      :'';
+    const exTags=exList.map(ex=>`<span class="pm-badge extra">${esc(ex.activityType)} · ${brl(ex.val)}</span>`).join('');
+
+    cells+=`<button type="button" class="${cls}" data-pmpick="${dateStr}">
+      <div class="pm-day-num"><span class="mono">${d}</span>${dateStr===pmSelDate?'<span style="font-size:10px;color:var(--acc)">●</span>':''}</div>
+      ${ordTag}
+      ${exTags}
+    </button>`;
+  }
+
+  return `
+    <div class="head" style="align-items:center;margin-bottom:14px">
+      <button class="tab" type="button" data-pmm="-1" aria-label="Mês anterior">‹</button>
+      <h2 style="text-transform:capitalize">${esc(monthLabel)}</h2>
+      <button class="tab" type="button" data-pmm="1" aria-label="Próximo mês">›</button>
+    </div>
+
+    <div class="kp">
+      <div><span>Previsto a Receber no Mês</span><b class="mono" style="color:var(--ok)">${brl(totalReceive)}</b></div>
+      <div><span>DEJEM / Delegada</span><b class="mono" style="font-size:15px">${brl(dejemTotal)} · ${brl(delTotal)}</b></div>
+      <div><span>Dias de Ordinária</span><b class="mono" style="color:var(--acc)">${ordCount} dia${ordCount===1?'':'s'}</b></div>
+      <div><span>Folga / Troca / Afast.</span><b class="mono" style="color:var(--ok)">${freeCount} dia${freeCount===1?'':'s'}</b></div>
+    </div>
+
+    <div class="pn">
+      <h3>Agenda Mensal — ${esc(monthLabel)}</h3>
+      <div class="lg">
+        <span><i style="background:var(--acc)"></i>Ordinária</span>
+        <span><i style="background:var(--ok)"></i>Folga / Troca / Afastamento</span>
+        <span><i style="background:#C98410"></i>Extraordinária (DEJEM / Delegada)</span>
+      </div>
+      <div class="pm-cal-head">${weekdays.map(w=>`<span>${w}</span>`).join('')}</div>
+      <div class="pm-cal-grid">${cells}</div>
+    </div>
+
+    <div class="home-grid">
+      <div class="pn" style="margin-bottom:0">
+        <h3>1. Escala Ordinária, Folga, Troca ou Afastamento</h3>
+        ${selOrd
+          ? `<div class="pm-conflict-box" style="margin-bottom:10px">Dia ${fd(pmSelDate)} já registrado: ${esc(pmOrdLabel(selOrd.kind))}${selOrd.loc?' · '+esc(selOrd.loc):''}. Para alterar ou lançar novamente este dia, remova abaixo se necessário.</div>`
+          : `<div class="pm-ok-box" style="margin-bottom:10px">Dia ${fd(pmSelDate)} livre para registrar situação ordinária, folga, troca ou afastamento.</div>`
+        }
+        <div class="ff">
+          <label>Data<input id="pm-ord-date" type="date" value="${pmSelDate}"></label>
+          <label>Situação do Dia
+            <select id="pm-ord-kind">
+              ${PM_ORD_KINDS.map(k=>`<option value="${k.key}">${esc(k.label)}</option>`).join('')}
+            </select>
+          </label>
+          <label>Local / OPM<input id="pm-ord-loc" placeholder="Ex: 1º BPM/M, Cia, Base"></label>
+          <label>Início<input id="pm-ord-start" type="time"></label>
+          <label>Fim<input id="pm-ord-end" type="time"></label>
+          <label>Observação<input id="pm-ord-note" placeholder="Opcional"></label>
+          <button class="btn pri" type="button" id="pm-ord-save">Registrar dia</button>
+        </div>
+      </div>
+
+      <div class="pn" style="margin-bottom:0">
+        <h3>2. Atividade Extraordinária (DEJEM / Delegada)</h3>
+        ${ordBlocked
+          ? `<div class="pm-conflict-box" style="margin-bottom:10px">Bloqueado em ${fd(pmSelDate)}: dia marcado como Atividade Ordinária. Selecione outro dia ou um dia de Folga / Troca de Serviço / Afastamento.</div>`
+          : freeAllowed
+            ? `<div class="pm-ok-box" style="margin-bottom:10px">Liberado em ${fd(pmSelDate)} (${esc(pmOrdLabel(selOrd.kind))}): você pode lançar Atividade Extraordinária neste dia.</div>`
+            : `<div class="pm-ok-box" style="margin-bottom:10px">Dia ${fd(pmSelDate)} disponível para Atividade Extraordinária.</div>`
+        }
+        <div class="ff">
+          <label>Data<input id="pm-ex-date" type="date" value="${pmSelDate}"></label>
+          <label>Tipo de Atividade
+            <select id="pm-ex-type">
+              ${PM_EXTRA_TYPES.map(t=>`<option value="${esc(t)}">${esc(t)}</option>`).join('')}
+            </select>
+          </label>
+          <label>Tipo personalizado (se Outro)<input id="pm-ex-custom" placeholder="Ex: Operação Delegada"></label>
+          <label>Local / Município<input id="pm-ex-loc" placeholder="Ex: Centro / Fórum / Base"></label>
+          <label>Início<input id="pm-ex-start" type="time"></label>
+          <label>Fim<input id="pm-ex-end" type="time"></label>
+          <label>Valor a receber (R$)<input id="pm-ex-val" type="number" step="0.01" min="0" inputmode="decimal" placeholder="0,00"></label>
+          <label>Observação<input id="pm-ex-note" placeholder="Opcional"></label>
+          <button class="btn pri" type="button" id="pm-ex-add">Lançar extraordinária</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="pn" style="margin-top:16px">
+      <h3>3. Escala Mensal em PDF (${esc(monthLabel)})</h3>
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px">
+        <label class="btn pri" style="display:inline-flex;margin:0">+ Adicionar Escala em PDF (até 5 MB)<input type="file" id="pm-pdf-input" accept="application/pdf,.pdf" multiple hidden></label>
+        <span class="meta">Os PDFs ficam salvos no mês selecionado e sincronizados na nuvem.</span>
+      </div>
+      ${monthPdfs.length
+        ? monthPdfs.map(f=>`<div class="fl">
+            <div class="fi" style="background:var(--bad-soft);color:var(--bad);border-color:color-mix(in srgb,var(--bad) 35%,transparent)">PDF</div>
+            <div class="fn"><b>${esc(f.name)}</b><span class="meta mono">${sz(f.size)} · Enviado em ${fd(f.uploadedAt)}</span></div>
+            <button class="btn pri" type="button" data-pmpdfopen="${f.id}">Abrir PDF</button>
+            <button class="btn" type="button" data-pmpdfdl="${f.id}">Baixar</button>
+            <button class="btn bad" type="button" data-pmpdfdel="${f.id}" aria-label="Excluir PDF">×</button>
+          </div>`).join('')
+        : '<div class="empty">Nenhuma escala em PDF anexada neste mês.</div>'
+      }
+    </div>
+
+    <div class="home-grid">
+      <div class="pn" style="margin-bottom:0">
+        <h3>Escala Ordinária & Folgas do Mês</h3>
+        ${monthOrd.length
+          ? monthOrd.map(o=>`<div class="task" style="align-items:center">
+              <div class="meta mono" style="min-width:46px;margin:0">${o.date.slice(8)}/${o.date.slice(5,7)}</div>
+              <div class="tb">
+                <div class="tt">${esc(pmOrdLabel(o.kind))}</div>
+                <div class="meta">
+                  ${o.loc?`<span>${esc(o.loc)}</span>`:''}
+                  ${(o.timeStart||o.timeEnd)?`<span class="mono">${o.timeStart||'--:--'} às ${o.timeEnd||'--:--'}</span>`:''}
+                  ${o.note?`<span>${esc(o.note)}</span>`:''}
+                </div>
+              </div>
+              <button class="btn bad" type="button" data-pmorddel="${o.id}" aria-label="Excluir registro ordinário">×</button>
+            </div>`).join('')
+          : '<div class="empty">Nenhum dia registrado na escala ordinária deste mês.</div>'
+        }
+      </div>
+
+      <div class="pn" style="margin-bottom:0">
+        <h3>Atividades Extraordinárias do Mês</h3>
+        ${monthExtra.length
+          ? monthExtra.map(ex=>`<div class="task" style="align-items:center">
+              <div class="meta mono" style="min-width:46px;margin:0">${ex.date.slice(8)}/${ex.date.slice(5,7)}</div>
+              <div class="tb">
+                <div class="tt">${esc(ex.activityType)} · ${esc(ex.loc)}</div>
+                <div class="meta">
+                  ${(ex.timeStart||ex.timeEnd)?`<span class="mono">${ex.timeStart||'--:--'} às ${ex.timeEnd||'--:--'}</span>`:''}
+                  ${ex.note?`<span>${esc(ex.note)}</span>`:''}
+                </div>
+              </div>
+              <b class="mono" style="color:var(--ok);white-space:nowrap">${brl(ex.val)}</b>
+              <button class="btn bad" type="button" data-pmexdel="${ex.id}" aria-label="Excluir atividade extraordinária">×</button>
+            </div>`).join('')
+          : '<div class="empty">Nenhuma atividade extraordinária lançada neste mês.</div>'
+        }
+      </div>
+    </div>
+  `;
 }
 
 /* ================= TESTE FÍSICO ================= */
@@ -839,7 +1212,7 @@ function openPdfData(dataUrl,name='documento.pdf'){
 /* ================= LOGIN & SINCRONIZAÇÃO NUVEM ================= */
 function drawLogin(err='',busy=false){
   $('#dl').innerHTML=`<form class="f" id="loginForm">
-    <span class="eyebrow">Central de Controle</span>
+    <span class="eyebrow">THEIK</span>
     <h2>Acesso Privado</h2>
     <p class="sub" style="margin:0">Entre com seu e-mail e senha para sincronizar seus dados na nuvem.</p>
     <label>E-mail<input id="lemail" type="email" autocomplete="email" required placeholder="seu@email.com"></label>
@@ -953,8 +1326,10 @@ function save(){
 const isFin=s=>/gasto|financ/i.test(s?.name||'');
 const isTrade=s=>/theik$/i.test((s?.name||'').trim())||/^projeto theik$/i.test((s?.name||'').trim());
 const isTaf=s=>/teste\s*f[ií]sico|\btaf\b/i.test(s?.name||'');
+const isPm=s=>/pol[ií]cia\s*militar|\bpm\b/i.test(s?.name||'');
 
 function defaultModeFor(s){
+  if(isPm(s))return 'pm';
   if(isTaf(s))return 'taf';
   if(isTrade(s))return 'trades';
   if(isFin(s))return 'fin';
@@ -1040,6 +1415,7 @@ function homeView(){
   const tradeSub=S.subs.find(isTrade);
   const finSub=S.subs.find(isFin);
   const tafSub=S.subs.find(isTaf);
+  const pmSub=S.subs.find(isPm);
   const focusList=[...lateTasks,...todayTasks].sort(cmp).slice(0,5);
 
   return `
@@ -1050,6 +1426,7 @@ function homeView(){
       </div>
       <div class="tabs">
         <button class="tab" type="button" data-v="hoje">Ver Hoje</button>
+        ${pmSub?`<button class="tab" type="button" data-v="${pmSub.id}" data-force-mode="pm">Escala PM</button>`:''}
         ${tafSub?`<button class="tab" type="button" data-v="${tafSub.id}" data-force-mode="taf">Teste Físico</button>`:''}
         ${finSub?`<button class="tab" type="button" data-v="${finSub.id}" data-force-mode="fin">Financeiro</button>`:`<button class="tab" type="button" data-v="gastos">Gastos por mês</button>`}
         ${tradeSub?`<button class="tab" type="button" data-v="${tradeSub.id}" data-force-mode="trades">Trades WIN</button>`:''}
@@ -1143,7 +1520,7 @@ const THEME_OPTS=[
 function render(){
   applyTheme();
   $('#side').innerHTML=
-    '<div class="brand"><span class="brand-mark"><span class="brand-gem"></span><span>Central</span></span><div class="theme-bar" role="group" aria-label="Tema">'+
+    '<div class="brand"><span class="brand-mark"><span class="brand-gem"></span><span class="brand-wordmark">THEIK</span></span><div class="theme-bar" role="group" aria-label="Tema">'+
     THEME_OPTS.map(t=>`<button type="button" class="${(S.theme||'auto')===t.k?'on':''}" data-th="${t.k}"><span aria-hidden="true">${t.icon}</span><span>${t.lbl}</span></button>`).join('')+
     '</div></div>'+
     `<div class="sync-badge"><span class="sync-dot ${syncState==='busy'?'busy':syncState==='err'?'err':''}"></span><span class="sync-txt">${esc(syncLabel)}</span></div>`+
@@ -1179,6 +1556,7 @@ function render(){
     m.innerHTML=
       `<div class="head"><div style="display:flex;align-items:center;gap:11px"><span class="dot" style="width:14px;height:14px;border-radius:4px;background:${s.color};flex:none"></span><div><span class="eyebrow">Assunto</span><h1>${esc(s.name)}</h1></div></div>`+
       `<div class="tabs">`+
+      `${isPm(s)?`<button class="tab ${mode==='pm'?'on':''}" data-m="pm">Escala & Atividades</button>`:''}`+
       `${isTaf(s)?`<button class="tab ${mode==='taf'?'on':''}" data-m="taf">Teste Físico</button>`:''}`+
       `${isTrade(s)?`<button class="tab ${mode==='trades'?'on':''}" data-m="trades">Trades WIN</button>`:''}`+
       `<button class="tab ${mode==='tarefas'?'on':''}" data-m="tarefas">Tarefas</button>`+
@@ -1187,7 +1565,9 @@ function render(){
       `<button class="tab" id="es">Editar</button></div></div>`+
       `<p class="sub mono">${T.filter(t=>t.done).length} de ${T.length} concluídas${tot?' · Total '+brl(tot):''}</p>`;
 
-    if(mode==='taf'){
+    if(mode==='pm'){
+      m.innerHTML+=pmView();
+    }else if(mode==='taf'){
       m.innerHTML+=tafView();
     }else if(mode==='trades'){
       m.innerHTML+=tradesView();
@@ -1455,6 +1835,33 @@ document.addEventListener('click',async e=>{
     currentUser=null;S=defaultState();updateAuthUI();notify('Sessão encerrada.');
   }
   else if(id==='syncnow'){await syncAfterLogin();notify('Sincronização concluída!')}
+  else if(g('data-pmm')){pmMonth=shiftM(pmMonth,+g('data-pmm').dataset.pmm);pmSelDate=pmMonth+'-01';render()}
+  else if(g('data-pmpick')){pmSelDate=g('data-pmpick').dataset.pmpick;render()}
+  else if(id==='pm-ord-save'){savePmOrdinaria()}
+  else if(id==='pm-ex-add'){addPmExtra()}
+  else if(g('data-pmorddel')){
+    const b=g('data-pmorddel'),oid=b.dataset.pmorddel;
+    if(b.dataset.arm){S.pmOrd=S.pmOrd.filter(x=>x.id!==oid);save();render();notify('Registro ordinário removido.')}
+    else{b.dataset.arm=1;b.textContent='Confirmar'}
+  }
+  else if(g('data-pmexdel')){
+    const b=g('data-pmexdel'),eid=b.dataset.pmexdel;
+    if(b.dataset.arm){S.pmExtra=S.pmExtra.filter(x=>x.id!==eid);save();render();notify('Atividade extraordinária removida.')}
+    else{b.dataset.arm=1;b.textContent='Confirmar'}
+  }
+  else if(g('data-pmpdfopen')){
+    const f=(S.pmPdfs||[]).find(x=>x.id===g('data-pmpdfopen').dataset.pmpdfopen);
+    if(f?.data)openPdfData(f.data,f.name);
+  }
+  else if(g('data-pmpdfdl')){
+    const f=(S.pmPdfs||[]).find(x=>x.id===g('data-pmpdfdl').dataset.pmpdfdl);
+    if(f?.data){triggerDownload(f.name,d2b(f.data),'application/pdf');notify('PDF baixado.')}
+  }
+  else if(g('data-pmpdfdel')){
+    const b=g('data-pmpdfdel'),pid=b.dataset.pmpdfdel;
+    if(b.dataset.arm){S.pmPdfs=S.pmPdfs.filter(x=>x.id!==pid);save();render();notify('PDF excluído.')}
+    else{b.dataset.arm=1;b.textContent='Confirmar'}
+  }
   else if(g('data-tafadd')){addTafEntry(g('data-tafadd').dataset.tafadd)}
   else if(g('data-tafdel')){
     const b=g('data-tafdel'),tid=b.dataset.tafdel;
@@ -1613,6 +2020,12 @@ document.addEventListener('change',async e=>{
   if(e.target.id==='ts'){grab();cur.cat='';drawT()}
   else if(e.target.id==='rf'){restoreBk(e.target.files[0])}
   else if(e.target.id==='fu'){await addFiles([...e.target.files])}
+  else if(e.target.id==='pm-pdf-input'){await addPmPdf([...e.target.files])}
+  else if(e.target.id==='pm-ord-date'||e.target.id==='pm-ex-date'){
+    pmSelDate=e.target.value||TODAY;
+    pmMonth=pmSelDate.slice(0,7);
+    render();
+  }
   else if(e.target.id==='fmeta'){S.meta=Math.max(0,+e.target.value||0);save();render();notify('Meta mensal atualizada.')}
   else if(e.target.id==='tbanca'){S.bancaIni=Number(e.target.value)||0;save();render();notify('Saldo inicial da banca atualizado.')}
   else if(e.target.id==='tf'){
@@ -1651,7 +2064,7 @@ function gastos(){
 function openBk(){
   $('#dk').innerHTML=`<div class="f">
     <h2>Backup dos dados</h2>
-    <p class="sub" style="margin:0">Baixe um arquivo <code>.json</code> com seus assuntos, tarefas, anexos, arquivos, links do Drive, trades, teste físico e lançamentos financeiros.</p>
+    <p class="sub" style="margin:0">Baixe um arquivo <code>.json</code> com seus assuntos, tarefas, anexos, arquivos, links do Drive, escala PM, trades, teste físico e lançamentos financeiros.</p>
     <div class="acts" style="justify-content:flex-start"><button class="btn pri" type="button" id="bx">Exportar arquivo (.json)</button></div>
     <label>Restaurar de um backup (substitui os dados atuais e envia à nuvem)<input type="file" id="rf" accept=".json,application/json"></label>
     <p id="bm" class="sub" style="margin:0" role="status"></p>
@@ -1697,6 +2110,9 @@ const mig=()=>{
   S.trades=S.trades||[];
   S.bancaIni=Number(S.bancaIni)||0;
   S.tafLogs=S.tafLogs||[];
+  S.pmOrd=S.pmOrd||[];
+  S.pmExtra=S.pmExtra||[];
+  S.pmPdfs=S.pmPdfs||[];
   S.subs.forEach(s=>s.cats=s.cats||[]);
   S.tasks.forEach(t=>{
     t.cat=t.cat||'';
