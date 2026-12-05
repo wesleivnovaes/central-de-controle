@@ -157,7 +157,6 @@ aside{
   text-transform:uppercase;
 }
 
-/* Seletor de Tema Moderno */
 .theme-bar{
   display:inline-grid;
   grid-auto-flow:column;
@@ -241,7 +240,6 @@ aside{
   border-color:transparent;
 }
 
-/* Botões de Assunto no Modal de Tarefa */
 .sub-pill-grid{
   display:flex;
   flex-wrap:wrap;
@@ -425,6 +423,57 @@ dialog{
   color:var(--ink);padding:24px;width:min(550px,94vw);max-height:90vh;box-shadow:var(--shadow-lg);
 }
 dialog::backdrop{background:rgba(5,12,17,.64);backdrop-filter:blur(8px)}
+
+#dt{
+  width:min(820px,95vw);
+  max-height:92vh;
+  padding:0;
+  overflow:hidden;
+}
+#dt[open]{
+  display:flex;
+  flex-direction:column;
+}
+.dt-head{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:18px 24px;
+  border-bottom:1px solid var(--line-soft);
+  flex:none;
+}
+.dt-body{
+  padding:20px 24px;
+  overflow-y:auto;
+  display:grid;
+  gap:16px;
+}
+.dt-cols{
+  display:grid;
+  grid-template-columns:1.15fr 1fr;
+  gap:18px;
+  align-items:start;
+}
+.dt-col{
+  display:grid;
+  gap:14px;
+}
+.dt-foot{
+  display:flex;
+  gap:8px;
+  justify-content:flex-end;
+  flex-wrap:wrap;
+  padding:14px 24px;
+  border-top:1px solid var(--line-soft);
+  background:var(--panel-2);
+  flex:none;
+}
+@media (max-width:760px){
+  #dt{width:96vw;max-height:94vh}
+  .dt-cols{grid-template-columns:1fr}
+  .dt-head,.dt-body,.dt-foot{padding-left:16px;padding-right:16px}
+}
+
 .f{display:grid;gap:13px}
 .f label{display:grid;gap:5px;font-size:12px;font-weight:600;color:var(--mute)}
 .row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
@@ -463,8 +512,31 @@ dialog::backdrop{background:rgba(5,12,17,.64);backdrop-filter:blur(8px)}
   font:700 11px 'JetBrains Mono',sans-serif;text-transform:uppercase;
 }
 .fi.drive{background:var(--acc-soft);border-color:color-mix(in srgb,var(--acc) 45%,var(--line));color:var(--acc)}
+.fi.vid{background:rgba(98,82,201,.15);border-color:rgba(98,82,201,.35);color:#7E6EF0}
+.fi.yt{background:rgba(214,48,49,.14);border-color:rgba(214,48,49,.35);color:#E04848}
 .fn{flex:1;min-width:140px}
 .fn b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
+
+/* Videoaulas — Campos, Pastas, YouTube, Vídeos & PDFs */
+.cfs-folders{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.cfs-folder-btn{
+  border:1px solid var(--line);background:var(--panel-2);border-radius:11px;
+  padding:8px 13px;font-size:13px;font-weight:600;display:inline-flex;align-items:center;gap:8px;
+}
+.cfs-folder-btn:hover{border-color:var(--acc);background:var(--panel-solid)}
+.cfs-folder-btn.on{
+  background:var(--acc);color:var(--accink);border-color:var(--acc);
+}
+.cfs-player-box{
+  margin-bottom:14px;border-radius:14px;overflow:hidden;
+  border:1px solid var(--line);background:var(--panel-2);padding:12px;
+}
+.cfs-player-box video{
+  width:100%;max-height:420px;border-radius:10px;background:#000;display:block;
+}
+.cfs-yt-frame{
+  width:100%;aspect-ratio:16/9;max-height:460px;border:0;border-radius:10px;background:#000;display:block;
+}
 
 .pn{
   background:var(--panel);
@@ -618,7 +690,7 @@ function defaultState(){
     theme:'auto',
     accent:'',
     updatedAt:0,
-    subs:['Polícia Militar','Projeto Theik','Projeto Theik House','Gastos Pessoais','PC Gamer','Teste Físico'].map((n,i)=>({id:uid(),name:n,color:COL[i%COL.length],cats:[]})),
+    subs:['Polícia Militar','Videoaulas','Projeto Theik','Projeto Theik House','Gastos Pessoais','PC Gamer','Teste Físico'].map((n,i)=>({id:uid(),name:n,color:COL[i%COL.length],cats:[]})),
     tasks:[],
     files:[],
     fin:[],
@@ -628,7 +700,8 @@ function defaultState(){
     tafLogs:[],
     pmOrd:[],
     pmExtra:[],
-    pmPdfs:[]
+    pmPdfs:[],
+    cfsData:{}
   };
 }
 
@@ -637,6 +710,15 @@ let currentUser=null;
 let syncState='ok';
 let syncLabel='Sincronizado';
 let view='inicio',mode='tarefas',cur=null,csub=null,delArm=false,fcat='',fm=CUR_MONTH,tm=CUR_MONTH,pmMonth=CUR_MONTH,pmSelDate=TODAY,qtext='',fstatus='all';
+
+const CFS_CAMPOS=[
+  {key:'prof',label:'Conhecimentos Profissionais'},
+  {key:'mat',label:'Matemática'},
+  {key:'port',label:'Português'}
+];
+let cfsCampo='prof';
+let cfsFolderId='';
+let cfsActiveVideo=null;
 
 let toastTm;
 function notify(msg){
@@ -653,6 +735,243 @@ function setSyncStatus(st,lbl){
   const dot=$('.sync-dot'),txt=$('.sync-txt');
   if(dot){dot.className='sync-dot'+(st==='busy'?' busy':st==='err'?' err':'')}
   if(txt)txt.textContent=lbl;
+}
+
+/* ================= YOUTUBE HELPER ================= */
+function extractYouTubeId(rawUrl){
+  if(!rawUrl)return null;
+  try{
+    const u=new URL(rawUrl);
+    const host=u.hostname.toLowerCase().replace(/^www\./,'');
+    if(host==='youtu.be'){
+      const id=u.pathname.split('/').filter(Boolean)[0];
+      return id||null;
+    }
+    if(host==='youtube.com'||host==='m.youtube.com'||host==='music.youtube.com'||host==='youtube-nocookie.com'){
+      if(u.pathname==='/watch')return u.searchParams.get('v')||null;
+      const parts=u.pathname.split('/').filter(Boolean);
+      if(parts[0]==='embed'||parts[0]==='shorts'||parts[0]==='live'||parts[0]==='v'){
+        return parts[1]||null;
+      }
+    }
+  }catch(e){}
+  return null;
+}
+
+function getYouTubeEmbedUrl(rawUrl){
+  const id=extractYouTubeId(rawUrl);
+  if(!id)return null;
+  return `https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?rel=0&autoplay=1`;
+}
+
+/* ================= VIDEOAULAS — CAMPOS, PASTAS, YOUTUBE, VÍDEOS & PDFs ================= */
+function ensureCfsSubject(subId){
+  S.cfsData=S.cfsData||{};
+  if(!S.cfsData[subId]){
+    S.cfsData[subId]={
+      campos:{
+        prof:{folders:[{id:uid(),name:'Geral',items:[]}]},
+        mat:{folders:[{id:uid(),name:'Geral',items:[]}]},
+        port:{folders:[{id:uid(),name:'Geral',items:[]}]}
+      }
+    };
+  }
+  CFS_CAMPOS.forEach(c=>{
+    S.cfsData[subId].campos[c.key]=S.cfsData[subId].campos[c.key]||{folders:[]};
+    S.cfsData[subId].campos[c.key].folders.forEach(f=>f.items=f.items||[]);
+  });
+  return S.cfsData[subId];
+}
+
+function getCurrentCfsFolder(subId){
+  const data=ensureCfsSubject(subId);
+  const folders=data.campos[cfsCampo]?.folders||[];
+  if(!folders.length)return null;
+  let found=folders.find(f=>f.id===cfsFolderId);
+  if(!found){
+    found=folders[0];
+    cfsFolderId=found.id;
+  }
+  return found;
+}
+
+function createCfsFolder(subId){
+  const inp=$('#cfs-folder-name');
+  const name=(inp?.value||'').trim();
+  if(!name){inp?.focus();notify('Digite o nome da pasta.');return}
+  const data=ensureCfsSubject(subId);
+  const folder={id:uid(),name,items:[]};
+  data.campos[cfsCampo].folders.push(folder);
+  cfsFolderId=folder.id;
+  cfsActiveVideo=null;
+  save();render();
+  notify(`Pasta "${name}" criada.`);
+}
+
+function deleteCfsFolder(subId,folderId){
+  const data=ensureCfsSubject(subId);
+  const list=data.campos[cfsCampo].folders;
+  const idx=list.findIndex(f=>f.id===folderId);
+  if(idx<0)return;
+  list.splice(idx,1);
+  if(cfsFolderId===folderId)cfsFolderId=list[0]?.id||'';
+  cfsActiveVideo=null;
+  save();render();
+  notify('Pasta removida.');
+}
+
+async function addCfsFiles(subId,fileList,expectedKind){
+  const folder=getCurrentCfsFolder(subId);
+  if(!folder){notify('Crie ou selecione uma pasta primeiro.');return}
+  let added=0;
+  for(const f of fileList){
+    const isPdf=f.type==='application/pdf'||/\.pdf$/i.test(f.name);
+    const isVid=f.type.startsWith('video/')||/\.(mp4|webm|ogg|mov|m4v)$/i.test(f.name);
+    if(expectedKind==='pdf'&&!isPdf){notify('Selecione um arquivo PDF: '+f.name);continue}
+    if(expectedKind==='video'&&!isVid){notify('Selecione um arquivo de vídeo (MP4, WebM, MOV): '+f.name);continue}
+    if(!isPdf&&!isVid){notify('Tipo não suportado: '+f.name);continue}
+
+    const maxBytes=isVid?15728640:5242880;
+    if(f.size>maxBytes){
+      notify(`Arquivo excede o limite (${isVid?'15 MB':'5 MB'}): ${f.name}`);
+      continue;
+    }
+    const data=await rd(f);
+    if(!data)continue;
+    folder.items.push({
+      id:uid(),
+      kind:isVid?'video':'pdf',
+      title:f.name.replace(/\.[^.]+$/,''),
+      fileName:f.name,
+      mime:f.type||(isVid?'video/mp4':'application/pdf'),
+      size:f.size,
+      date:TODAY,
+      data
+    });
+    added++;
+  }
+  if(added){
+    save();render();
+    notify(`${added} item(ns) adicionado(s) na pasta "${folder.name}".`);
+  }
+}
+
+function addCfsLink(subId){
+  const folder=getCurrentCfsFolder(subId);
+  if(!folder){notify('Crie ou selecione uma pasta primeiro.');return}
+  const urlInp=$('#cfs-link-url');
+  const titleInp=$('#cfs-link-title');
+  const kindSel=$('#cfs-link-kind');
+  const parsed=parseDriveUrl(urlInp?.value);
+  if(!parsed){urlInp?.focus();notify('Cole um link válido (http/https).');return}
+  const kind=kindSel?.value||'video';
+  const ytEmbed=kind==='video'?getYouTubeEmbedUrl(parsed.url):null;
+  const title=(titleInp?.value||'').trim()||(ytEmbed?'Videoaula YouTube':(kind==='pdf'?'Documento PDF':'Vídeo / Aula'));
+  folder.items.push({
+    id:uid(),
+    kind,
+    title,
+    fileName:title,
+    url:parsed.url,
+    ytEmbed:ytEmbed||'',
+    date:TODAY
+  });
+  save();render();
+  notify(ytEmbed?'Link do YouTube adicionado com player integrado!':'Link adicionado à pasta!');
+}
+
+function cfsView(subId){
+  const data=ensureCfsSubject(subId);
+  const folders=data.campos[cfsCampo]?.folders||[];
+  const activeFolder=getCurrentCfsFolder(subId);
+  const items=activeFolder?.items||[];
+  const campoObj=CFS_CAMPOS.find(c=>c.key===cfsCampo)||CFS_CAMPOS[0];
+
+  const totalByCampo=k=>(data.campos[k]?.folders||[]).reduce((a,f)=>a+(f.items?.length||0),0);
+
+  return `
+    <div class="kp">
+      ${CFS_CAMPOS.map(c=>`<div><span>${esc(c.label)}</span><b class="mono">${(data.campos[c.key]?.folders||[]).length} pasta(s) · ${totalByCampo(c.key)} item(ns)</b></div>`).join('')}
+    </div>
+
+    <div class="tabs" style="margin:0 0 16px;justify-content:flex-start">
+      ${CFS_CAMPOS.map(c=>`<button type="button" class="tab ${cfsCampo===c.key?'on':''}" data-cfscampo="${c.key}">${esc(c.label)}</button>`).join('')}
+    </div>
+
+    <div class="pn">
+      <h3>Pastas em ${esc(campoObj.label)}</h3>
+      <div class="ff" style="margin-bottom:14px">
+        <label style="grid-column:span 2">Nome da nova pasta<input id="cfs-folder-name" placeholder="Ex: Aula 01 - Frações / Direito Penal / Interpretação"></label>
+        <button class="btn pri" type="button" id="cfs-folder-add">+ Criar pasta</button>
+      </div>
+
+      ${folders.length
+        ? `<div class="cfs-folders">
+            ${folders.map(f=>`<div style="display:inline-flex;align-items:center;gap:4px">
+              <button type="button" class="cfs-folder-btn ${activeFolder?.id===f.id?'on':''}" data-cfsfolder="${f.id}">
+                <span>📁</span><span>${esc(f.name)}</span><span class="mono" style="opacity:.8">(${(f.items||[]).length})</span>
+              </button>
+              <button type="button" class="btn bad" data-cfsfolderdel="${f.id}" style="min-height:32px;padding:2px 8px;font-size:12px" aria-label="Excluir pasta ${esc(f.name)}">×</button>
+            </div>`).join('')}
+          </div>`
+        : '<div class="empty">Nenhuma pasta criada neste campo ainda. Crie uma pasta acima.</div>'
+      }
+    </div>
+
+    ${activeFolder ? `
+      <div class="pn">
+        <h3>Conteúdo da pasta: ${esc(activeFolder.name)}</h3>
+
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px">
+          <label class="btn pri" style="margin:0">+ Enviar Vídeo (até 15 MB)<input type="file" id="cfs-vid-file" accept="video/*" multiple hidden></label>
+          <label class="btn" style="margin:0">+ Enviar PDF (até 5 MB)<input type="file" id="cfs-pdf-file" accept="application/pdf,.pdf" multiple hidden></label>
+        </div>
+
+        <div class="ff" style="margin-bottom:16px">
+          <label>Tipo de link<select id="cfs-link-kind"><option value="video">Vídeo / YouTube</option><option value="pdf">Documento PDF</option></select></label>
+          <label>Título da aula / PDF<input id="cfs-link-title" placeholder="Ex: Aula 02 - Equações (YouTube)"></label>
+          <label style="grid-column:span 2">Link (YouTube, Drive ou URL)<input id="cfs-link-url" type="url" placeholder="https://www.youtube.com/watch?v=... ou https://youtu.be/..."></label>
+          <button class="btn" type="button" id="cfs-link-add">Salvar link</button>
+        </div>
+
+        ${cfsActiveVideo ? `
+          <div class="cfs-player-box">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px">
+              <b style="font-size:14px">Assistindo: ${esc(cfsActiveVideo.title)}</b>
+              <button type="button" class="btn" id="cfs-close-vid" style="min-height:30px;padding:2px 10px">Fechar player</button>
+            </div>
+            ${cfsActiveVideo.ytEmbed
+              ? `<iframe class="cfs-yt-frame" src="${esc(cfsActiveVideo.ytEmbed)}" title="${esc(cfsActiveVideo.title)}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>`
+              : `<video controls autoplay src="${cfsActiveVideo.data}"></video>`
+            }
+          </div>
+        ` : ''}
+
+        ${items.length
+          ? items.map(it=>{
+              const isVid=it.kind==='video';
+              const ytUrl=isVid&&it.url?(it.ytEmbed||getYouTubeEmbedUrl(it.url)):null;
+              const badgeCls=ytUrl?'yt':(isVid?'vid':(it.url?'drive':''));
+              const badgeTxt=ytUrl?'YT':(isVid?'VID':(it.url?'LINK':'PDF'));
+              return `<div class="fl">
+                <div class="fi ${badgeCls}" style="${!isVid&&!it.url?'background:var(--bad-soft);color:var(--bad);border-color:color-mix(in srgb,var(--bad) 35%,transparent)':''}">${badgeTxt}</div>
+                <div class="fn">
+                  <b>${esc(it.title)}</b>
+                  <span class="meta mono">${ytUrl?'YouTube':(isVid?'Vídeo':'PDF')} · ${it.size?sz(it.size)+' · ':''}${fd(it.date)}</span>
+                </div>
+                ${isVid && it.data ? `<button class="btn pri" type="button" data-cfswatch="${it.id}">Assistir</button>` : ''}
+                ${ytUrl ? `<button class="btn pri" type="button" data-cfswatchyt="${it.id}">Assistir</button><a class="btn" href="${esc(it.url)}" target="_blank" rel="noopener">YouTube</a>` : ''}
+                ${isVid && !it.data && !ytUrl && it.url ? `<a class="btn pri" href="${esc(it.url)}" target="_blank" rel="noopener">Abrir vídeo</a>` : ''}
+                ${!isVid && it.data ? `<button class="btn pri" type="button" data-cfsopenpdf="${it.id}">Abrir PDF</button><button class="btn" type="button" data-cfsdlpdf="${it.id}">Baixar</button>` : ''}
+                ${!isVid && !it.data && it.url ? `<a class="btn pri" href="${esc(it.url)}" target="_blank" rel="noopener">Abrir PDF</a>` : ''}
+                <button class="btn bad" type="button" data-cfsitemdel="${it.id}" aria-label="Excluir item">×</button>
+              </div>`;
+            }).join('')
+          : '<div class="empty">Esta pasta está vazia. Adicione links do YouTube, vídeos ou PDFs acima.</div>'
+        }
+      </div>
+    ` : ''}
+  `;
 }
 
 /* ================= POLÍCIA MILITAR — ORDINÁRIA, EXTRAORDINÁRIA & PDF ================= */
@@ -1468,8 +1787,10 @@ const isFin=s=>/gasto|financ/i.test(s?.name||'');
 const isTrade=s=>/theik$/i.test((s?.name||'').trim())||/^projeto theik$/i.test((s?.name||'').trim());
 const isTaf=s=>/teste\s*f[ií]sico|\btaf\b/i.test(s?.name||'');
 const isPm=s=>/pol[ií]cia\s*militar|\bpm\b/i.test(s?.name||'');
+const isVideoaulas=s=>/videoaulas?|\bcfs\b/i.test(s?.name||'');
 
 function defaultModeFor(s){
+  if(isVideoaulas(s))return 'cfs';
   if(isPm(s))return 'pm';
   if(isTaf(s))return 'taf';
   if(isTrade(s))return 'trades';
@@ -1557,6 +1878,7 @@ function homeView(){
   const finSub=S.subs.find(isFin);
   const tafSub=S.subs.find(isTaf);
   const pmSub=S.subs.find(isPm);
+  const vidSub=S.subs.find(isVideoaulas);
   const focusList=[...lateTasks,...todayTasks].sort(cmp).slice(0,5);
 
   return `
@@ -1567,6 +1889,7 @@ function homeView(){
       </div>
       <div class="tabs">
         <button class="tab" type="button" data-v="hoje">Ver Hoje</button>
+        ${vidSub?`<button class="tab" type="button" data-v="${vidSub.id}" data-force-mode="cfs">${esc(vidSub.name)}</button>`:''}
         ${pmSub?`<button class="tab" type="button" data-v="${pmSub.id}" data-force-mode="pm">Escala PM</button>`:''}
         ${tafSub?`<button class="tab" type="button" data-v="${tafSub.id}" data-force-mode="taf">Teste Físico</button>`:''}
         ${finSub?`<button class="tab" type="button" data-v="${finSub.id}" data-force-mode="fin">Financeiro</button>`:`<button class="tab" type="button" data-v="gastos">Gastos por mês</button>`}
@@ -1697,6 +2020,7 @@ function render(){
     m.innerHTML=
       `<div class="head"><div style="display:flex;align-items:center;gap:11px"><span class="dot" style="width:14px;height:14px;border-radius:4px;background:${s.color};flex:none"></span><div><span class="eyebrow">Assunto</span><h1>${esc(s.name)}</h1></div></div>`+
       `<div class="tabs">`+
+      `${isVideoaulas(s)?`<button class="tab ${mode==='cfs'?'on':''}" data-m="cfs">${esc(s.name)}</button>`:''}`+
       `${isPm(s)?`<button class="tab ${mode==='pm'?'on':''}" data-m="pm">Escala & Atividades</button>`:''}`+
       `${isTaf(s)?`<button class="tab ${mode==='taf'?'on':''}" data-m="taf">Teste Físico</button>`:''}`+
       `${isTrade(s)?`<button class="tab ${mode==='trades'?'on':''}" data-m="trades">Trades WIN</button>`:''}`+
@@ -1706,7 +2030,9 @@ function render(){
       `<button class="tab" id="es">Editar</button></div></div>`+
       `<p class="sub mono">${T.filter(t=>t.done).length} de ${T.length} concluídas${tot?' · Total '+brl(tot):''}</p>`;
 
-    if(mode==='pm'){
+    if(mode==='cfs'){
+      m.innerHTML+=cfsView(view);
+    }else if(mode==='pm'){
       m.innerHTML+=pmView();
     }else if(mode==='taf'){
       m.innerHTML+=tafView();
@@ -1774,13 +2100,15 @@ function addQuick(){
   const i=$('#q'),v=i.value.trim();
   if(!v)return;
   const forToday=view==='hoje'||view==='inicio';
-  S.tasks.push({
+  const newTask={
     id:uid(),sub:forToday?(S.subs[0]?.id||''):view,title:v,
     date:forToday?TODAY:'',time:'',note:'',val:'',
     cat:forToday?'':fcat,done:false,photos:[],subs:[]
-  });
+  };
+  S.tasks.push(newTask);
   qtext='';
-  save();render();notify('Tarefa adicionada.');$('#q')?.focus();
+  save();render();
+  openT(newTask.id);
 }
 
 function addDriveLinkToTask(){
@@ -1805,78 +2133,102 @@ function openT(id){
 }
 
 function drawT(){
-  $('#dt').innerHTML=`<div class="f">
-    <h2>Editar tarefa</h2>
-    <label>O que fazer<input id="tt" value="${esc(cur.title)}"></label>
-    <div>
-      <label style="margin-bottom:6px">Assunto</label>
-      <div class="sub-pill-grid" role="group" aria-label="Selecionar assunto">
-        ${S.subs.map(s=>`<button type="button" class="sub-pill ${s.id===cur.sub?'on':''}" style="--sub-c:${s.color}" data-pick-sub="${s.id}"><i></i><span>${esc(s.name)}</span></button>`).join('')}
-      </div>
-      <select id="ts" style="display:none">${S.subs.map(s=>`<option value="${s.id}" ${s.id===cur.sub?'selected':''}>${esc(s.name)}</option>`).join('')}</select>
+  $('#dt').innerHTML=`
+    <div class="dt-head">
+      <h2>Editar tarefa</h2>
+      <button class="btn" type="button" id="tx" aria-label="Fechar" style="min-height:32px;padding:4px 10px">✕</button>
     </div>
-    <label>Categoria<select id="tc">${catOpts()}</select></label>
-    <div class="row">
-      <label>Dia<input type="date" id="td" value="${esc(cur.date)}"></label>
-      <label>Horário<input type="time" id="th" value="${esc(cur.time)}"></label>
-      <label>Valor (R$)<input type="number" step="0.01" id="tv" value="${esc(cur.val)}"></label>
-    </div>
-    <div>
-      <label style="margin-bottom:6px">Subtarefas / etapas</label>
-      <div style="display:flex;gap:6px;margin-bottom:8px">
-        <input id="subin" placeholder="Nova etapa e aperte +" style="padding:8px 10px;font-size:14px">
-        <button class="btn" type="button" id="subadd">+</button>
-      </div>
-      <div style="display:grid;gap:6px">
-        ${(cur.subs||[]).map((x,idx)=>`<div style="display:flex;align-items:center;gap:8px;background:var(--panel-2);padding:6px 10px;border-radius:9px">
-          <label class="chk-row" style="flex:1;margin:0;color:var(--ink)">
-            <input type="checkbox" data-subchk="${idx}" ${x.done?'checked':''}>
-            <span style="${x.done?'text-decoration:line-through;opacity:.6':''}">${esc(x.text)}</span>
-          </label>
-          <button class="btn bad" type="button" data-subrm="${idx}" style="min-height:28px;padding:2px 8px;font-size:12px" aria-label="Remover etapa">×</button>
-        </div>`).join('')}
-      </div>
-    </div>
-    <label>Anotações<textarea id="tn" rows="3">${esc(cur.note)}</textarea></label>
-    <div>
-      <label style="margin-bottom:6px">Vincular link do Google Drive</label>
-      <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:6px">
-        <input id="tdriveurl" type="url" placeholder="https://drive.google.com/..." style="padding:8px 10px;font-size:13.5px">
-        <input id="tdrivename" placeholder="Nome (opcional)" style="padding:8px 10px;font-size:13.5px">
-        <button class="btn" type="button" id="tdriveadd">Vincular</button>
-      </div>
-    </div>
-    <label>Fotos ou PDFs locais (PDF até 5 MB)<input type="file" id="tf" accept="image/*,application/pdf,.pdf" multiple></label>
-    <div class="pv">${(cur.photos||[]).map((raw,i)=>{
-      const a=normAtt(raw);
-      if(isDriveAtt(a)){
-        return `<div>
-          <div class="pv-pdf" title="${esc(a.name)} · ${esc(a.url)}">
-            <span class="drive-badge" style="align-self:flex-start">DRIVE</span>
-            <span>${esc(a.name)}</span>
-            <a class="btn" href="${esc(a.url)}" target="_blank" rel="noopener" style="padding:2px 7px;min-height:24px;font-size:11px;align-self:flex-start">Abrir</a>
+
+    <div class="dt-body">
+      <label style="display:grid;gap:5px;font-size:12px;font-weight:600;color:var(--mute)">
+        O que fazer
+        <input id="tt" value="${esc(cur.title)}" style="font-size:16px;padding:11px 13px;font-weight:600">
+      </label>
+
+      <div class="dt-cols">
+        <div class="dt-col">
+          <div>
+            <label style="display:block;margin-bottom:6px;font-size:12px;font-weight:600;color:var(--mute)">Assunto</label>
+            <div class="sub-pill-grid" role="group" aria-label="Selecionar assunto">
+              ${S.subs.map(s=>`<button type="button" class="sub-pill ${s.id===cur.sub?'on':''}" style="--sub-c:${s.color}" data-pick-sub="${s.id}"><i></i><span>${esc(s.name)}</span></button>`).join('')}
+            </div>
+            <select id="ts" style="display:none">${S.subs.map(s=>`<option value="${s.id}" ${s.id===cur.sub?'selected':''}>${esc(s.name)}</option>`).join('')}</select>
           </div>
-          <button type="button" data-rp="${i}" aria-label="Remover anexo">×</button>
-        </div>`;
-      }
-      if(isPdfAtt(a)){
-        return `<div>
-          <div class="pv-pdf" title="${esc(a.name)}">
-            <span class="pdf-badge" style="align-self:flex-start">PDF</span>
-            <span>${esc(a.name)}</span>
-            <button class="btn" type="button" data-openpdf="${i}" style="padding:2px 7px;min-height:24px;font-size:11px;align-self:flex-start">Abrir</button>
+
+          <label style="display:grid;gap:5px;font-size:12px;font-weight:600;color:var(--mute)">Categoria<select id="tc">${catOpts()}</select></label>
+
+          <div class="row">
+            <label style="display:grid;gap:5px;font-size:12px;font-weight:600;color:var(--mute)">Dia<input type="date" id="td" value="${esc(cur.date)}"></label>
+            <label style="display:grid;gap:5px;font-size:12px;font-weight:600;color:var(--mute)">Horário<input type="time" id="th" value="${esc(cur.time)}"></label>
+            <label style="display:grid;gap:5px;font-size:12px;font-weight:600;color:var(--mute)">Valor (R$)<input type="number" step="0.01" id="tv" value="${esc(cur.val)}"></label>
           </div>
-          <button type="button" data-rp="${i}" aria-label="Remover anexo">×</button>
-        </div>`;
-      }
-      return `<div><img src="${a.data}" alt="${esc(a.name)}"><button type="button" data-rp="${i}" aria-label="Remover anexo">×</button></div>`;
-    }).join('')}</div>
-    <div class="acts">
-      <button class="btn bad" type="button" id="tdel">${delArm?'Confirmar exclusão':'Excluir'}</button>
-      <button class="btn" type="button" id="tx">Cancelar</button>
-      <button class="btn pri" type="button" id="tsv">Salvar</button>
+
+          <label style="display:grid;gap:5px;font-size:12px;font-weight:600;color:var(--mute)">Anotações<textarea id="tn" rows="4" placeholder="Detalhes, observações ou links...">${esc(cur.note)}</textarea></label>
+        </div>
+
+        <div class="dt-col">
+          <div>
+            <label style="display:block;margin-bottom:6px;font-size:12px;font-weight:600;color:var(--mute)">Subtarefas / etapas</label>
+            <div style="display:flex;gap:6px;margin-bottom:8px">
+              <input id="subin" placeholder="Nova etapa e aperte +" style="padding:8px 10px;font-size:14px">
+              <button class="btn" type="button" id="subadd">+</button>
+            </div>
+            <div style="display:grid;gap:6px">
+              ${(cur.subs||[]).map((x,idx)=>`<div style="display:flex;align-items:center;gap:8px;background:var(--panel-2);padding:6px 10px;border-radius:9px">
+                <label class="chk-row" style="flex:1;margin:0;color:var(--ink)">
+                  <input type="checkbox" data-subchk="${idx}" ${x.done?'checked':''}>
+                  <span style="${x.done?'text-decoration:line-through;opacity:.6':''}">${esc(x.text)}</span>
+                </label>
+                <button class="btn bad" type="button" data-subrm="${idx}" style="min-height:28px;padding:2px 8px;font-size:12px" aria-label="Remover etapa">×</button>
+              </div>`).join('')}
+            </div>
+          </div>
+
+          <div>
+            <label style="display:block;margin-bottom:6px;font-size:12px;font-weight:600;color:var(--mute)">Vincular link do Google Drive</label>
+            <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:6px">
+              <input id="tdriveurl" type="url" placeholder="https://drive.google.com/..." style="padding:8px 10px;font-size:13.5px">
+              <input id="tdrivename" placeholder="Nome (opcional)" style="padding:8px 10px;font-size:13.5px">
+              <button class="btn" type="button" id="tdriveadd">Vincular</button>
+            </div>
+          </div>
+
+          <label style="display:grid;gap:5px;font-size:12px;font-weight:600;color:var(--mute)">Fotos ou PDFs locais (PDF até 5 MB)<input type="file" id="tf" accept="image/*,application/pdf,.pdf" multiple></label>
+
+          <div class="pv">${(cur.photos||[]).map((raw,i)=>{
+            const a=normAtt(raw);
+            if(isDriveAtt(a)){
+              return `<div>
+                <div class="pv-pdf" title="${esc(a.name)} · ${esc(a.url)}">
+                  <span class="drive-badge" style="align-self:flex-start">DRIVE</span>
+                  <span>${esc(a.name)}</span>
+                  <a class="btn" href="${esc(a.url)}" target="_blank" rel="noopener" style="padding:2px 7px;min-height:24px;font-size:11px;align-self:flex-start">Abrir</a>
+                </div>
+                <button type="button" data-rp="${i}" aria-label="Remover anexo">×</button>
+              </div>`;
+            }
+            if(isPdfAtt(a)){
+              return `<div>
+                <div class="pv-pdf" title="${esc(a.name)}">
+                  <span class="pdf-badge" style="align-self:flex-start">PDF</span>
+                  <span>${esc(a.name)}</span>
+                  <button class="btn" type="button" data-openpdf="${i}" style="padding:2px 7px;min-height:24px;font-size:11px;align-self:flex-start">Abrir</button>
+                </div>
+                <button type="button" data-rp="${i}" aria-label="Remover anexo">×</button>
+              </div>`;
+            }
+            return `<div><img src="${a.data}" alt="${esc(a.name)}"><button type="button" data-rp="${i}" aria-label="Remover anexo">×</button></div>`;
+          }).join('')}</div>
+        </div>
+      </div>
     </div>
-  </div>`;
+
+    <div class="dt-foot">
+      <button class="btn bad" type="button" id="tdel" style="margin-right:auto">${delArm?'Confirmar exclusão':'Excluir'}</button>
+      <button class="btn" type="button" id="tx2" onclick="document.getElementById('dt').close()">Cancelar</button>
+      <button class="btn pri" type="button" id="tsv">Salvar alterações</button>
+    </div>
+  `;
 }
 
 function grab(){
@@ -1920,7 +2272,7 @@ function drawS(){
   csub.cats=csub.cats||[];
   $('#ds').innerHTML=`<div class="f">
     <h2>${csub.isNew?'Novo assunto':'Editar assunto'}</h2>
-    <label>Nome<input id="sn" value="${esc(csub.name)}" placeholder="Ex: Polícia Militar"></label>
+    <label>Nome<input id="sn" value="${esc(csub.name)}" placeholder="Ex: Videoaulas"></label>
     <div>
       <label style="margin-bottom:6px">Categorias do assunto</label>
       <div style="display:flex;gap:6px;margin-bottom:8px">
@@ -1976,6 +2328,48 @@ document.addEventListener('click',async e=>{
     currentUser=null;S=defaultState();updateAuthUI();notify('Sessão encerrada.');
   }
   else if(id==='syncnow'){await syncAfterLogin();notify('Sincronização concluída!')}
+  else if(g('data-cfscampo')){cfsCampo=g('data-cfscampo').dataset.cfscampo;cfsFolderId='';cfsActiveVideo=null;render()}
+  else if(id==='cfs-folder-add'){createCfsFolder(view)}
+  else if(g('data-cfsfolder')){cfsFolderId=g('data-cfsfolder').dataset.cfsfolder;cfsActiveVideo=null;render()}
+  else if(g('data-cfsfolderdel')){
+    const b=g('data-cfsfolderdel'),fid=b.dataset.cfsfolderdel;
+    if(b.dataset.arm){deleteCfsFolder(view,fid)}
+    else{b.dataset.arm=1;b.textContent='Confirmar'}
+  }
+  else if(id==='cfs-link-add'){addCfsLink(view)}
+  else if(g('data-cfswatch')){
+    const folder=getCurrentCfsFolder(view);
+    const it=(folder?.items||[]).find(x=>x.id===g('data-cfswatch').dataset.cfswatch);
+    if(it?.data){cfsActiveVideo={title:it.title,data:it.data};render()}
+  }
+  else if(g('data-cfswatchyt')){
+    const folder=getCurrentCfsFolder(view);
+    const it=(folder?.items||[]).find(x=>x.id===g('data-cfswatchyt').dataset.cfswatchyt);
+    const ytEmbed=it?.ytEmbed||(it?.url?getYouTubeEmbedUrl(it.url):null);
+    if(ytEmbed){cfsActiveVideo={title:it.title,ytEmbed};render()}
+  }
+  else if(id==='cfs-close-vid'){cfsActiveVideo=null;render()}
+  else if(g('data-cfsopenpdf')){
+    const folder=getCurrentCfsFolder(view);
+    const it=(folder?.items||[]).find(x=>x.id===g('data-cfsopenpdf').dataset.cfsopenpdf);
+    if(it?.data)openPdfData(it.data,it.fileName||it.title+'.pdf');
+  }
+  else if(g('data-cfsdlpdf')){
+    const folder=getCurrentCfsFolder(view);
+    const it=(folder?.items||[]).find(x=>x.id===g('data-cfsdlpdf').dataset.cfsdlpdf);
+    if(it?.data){triggerDownload(it.fileName||(it.title+'.pdf'),d2b(it.data),'application/pdf');notify('PDF baixado.')}
+  }
+  else if(g('data-cfsitemdel')){
+    const b=g('data-cfsitemdel'),iid=b.dataset.cfsitemdel;
+    if(b.dataset.arm){
+      const folder=getCurrentCfsFolder(view);
+      if(folder){
+        folder.items=(folder.items||[]).filter(x=>x.id!==iid);
+        if(cfsActiveVideo?.title===iid)cfsActiveVideo=null;
+        save();render();notify('Item removido.');
+      }
+    }else{b.dataset.arm=1;b.textContent='Confirmar'}
+  }
   else if(g('data-pmm')){pmMonth=shiftM(pmMonth,+g('data-pmm').dataset.pmm);pmSelDate=pmMonth+'-01';render()}
   else if(g('data-pmpick')){pmSelDate=g('data-pmpick').dataset.pmpick;render()}
   else if(id==='pm-copom-apply'){applyCopomSequence()}
@@ -2025,9 +2419,9 @@ document.addEventListener('click',async e=>{
     const el=g('data-v');
     view=el.dataset.v;
     mode=el.dataset.forceMode||defaultModeFor(sub(view));
-    fcat='';render();
+    fcat='';cfsActiveVideo=null;render();
   }
-  else if(g('data-m')){mode=g('data-m').dataset.m;render()}
+  else if(g('data-m')){mode=g('data-m').dataset.m;cfsActiveVideo=null;render()}
   else if(g('data-st')){fstatus=g('data-st').dataset.st;render()}
   else if(g('data-c')){
     const t=S.tasks.find(x=>x.id===g('data-c').dataset.c);
@@ -2142,6 +2536,8 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Enter'&&e.target.id==='q')addQuick();
   if(e.key==='Enter'&&e.target.id==='fa')addFin();
   if(e.key==='Enter'&&e.target.id==='trval')addTrade();
+  if(e.key==='Enter'&&e.target.id==='cfs-folder-name'){e.preventDefault();createCfsFolder(view)}
+  if(e.key==='Enter'&&e.target.id==='cfs-link-url'){e.preventDefault();addCfsLink(view)}
   if(e.key==='Enter'&&e.target.id==='pm-copom-seq'){e.preventDefault();applyCopomSequence()}
   if(e.key==='Enter'&&e.target.id==='tdriveurl'){e.preventDefault();addDriveLinkToTask()}
   if(e.key==='Enter'&&e.target.id==='fdriveurl'){e.preventDefault();addDriveLinkToFiles()}
@@ -2163,6 +2559,8 @@ document.addEventListener('change',async e=>{
   if(e.target.id==='ts'){grab();cur.cat='';drawT()}
   else if(e.target.id==='rf'){restoreBk(e.target.files[0])}
   else if(e.target.id==='fu'){await addFiles([...e.target.files])}
+  else if(e.target.id==='cfs-vid-file'){await addCfsFiles(view,[...e.target.files],'video')}
+  else if(e.target.id==='cfs-pdf-file'){await addCfsFiles(view,[...e.target.files],'pdf')}
   else if(e.target.id==='pm-pdf-input'){await addPmPdf([...e.target.files])}
   else if(e.target.id==='pm-ord-date'||e.target.id==='pm-ex-date'){
     pmSelDate=e.target.value||TODAY;
@@ -2207,7 +2605,7 @@ function gastos(){
 function openBk(){
   $('#dk').innerHTML=`<div class="f">
     <h2>Backup dos dados</h2>
-    <p class="sub" style="margin:0">Baixe um arquivo <code>.json</code> com seus assuntos, tarefas, anexos, arquivos, links do Drive, escala PM, trades, teste físico e lançamentos financeiros.</p>
+    <p class="sub" style="margin:0">Baixe um arquivo <code>.json</code> com seus assuntos, tarefas, anexos, arquivos, links do Drive, escala PM, Videoaulas, trades, teste físico e lançamentos financeiros.</p>
     <div class="acts" style="justify-content:flex-start"><button class="btn pri" type="button" id="bx">Exportar arquivo (.json)</button></div>
     <label>Restaurar de um backup (substitui os dados atuais e envia à nuvem)<input type="file" id="rf" accept=".json,application/json"></label>
     <p id="bm" class="sub" style="margin:0" role="status"></p>
@@ -2256,6 +2654,7 @@ const mig=()=>{
   S.pmOrd=S.pmOrd||[];
   S.pmExtra=S.pmExtra||[];
   S.pmPdfs=S.pmPdfs||[];
+  S.cfsData=S.cfsData||{};
   S.subs.forEach(s=>s.cats=s.cats||[]);
   S.tasks.forEach(t=>{
     t.cat=t.cat||'';
