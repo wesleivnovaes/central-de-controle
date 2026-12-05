@@ -517,6 +517,31 @@ dialog::backdrop{background:rgba(5,12,17,.64);backdrop-filter:blur(8px)}
 .fn{flex:1;min-width:140px}
 .fn b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
 
+/* LEOFLIX — Filmes por Gênero & Player YouTube */
+.leo-player-box{
+  margin-bottom:16px;border-radius:16px;overflow:hidden;
+  border:1px solid var(--line);background:var(--panel-2);padding:14px;
+  box-shadow:var(--shadow);
+}
+.leo-yt-frame{
+  width:100%;aspect-ratio:16/9;max-height:480px;border:0;border-radius:12px;background:#000;display:block;
+}
+.leo-grid{
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;
+}
+.leo-card{
+  background:var(--panel-2);border:1px solid var(--line-soft);border-radius:14px;
+  overflow:hidden;display:flex;flex-direction:column;
+  box-shadow:0 4px 14px rgba(0,0,0,.06);
+}
+.leo-card:hover{border-color:var(--acc);background:var(--panel-solid)}
+.leo-thumb{
+  width:100%;aspect-ratio:16/9;object-fit:cover;background:#091217;display:block;
+}
+.leo-card-body{padding:12px;display:grid;gap:8px;flex:1}
+.leo-card-title{font-weight:700;font-size:14.5px;line-height:1.35}
+.leo-card-acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto;padding-top:4px}
+
 /* Videoaulas — Campos, Pastas, YouTube, Vídeos & PDFs */
 .cfs-folders{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
 .cfs-folder-btn{
@@ -690,7 +715,7 @@ function defaultState(){
     theme:'auto',
     accent:'',
     updatedAt:0,
-    subs:['Polícia Militar','Videoaulas','Projeto Theik','Projeto Theik House','Gastos Pessoais','PC Gamer','Teste Físico'].map((n,i)=>({id:uid(),name:n,color:COL[i%COL.length],cats:[]})),
+    subs:['Polícia Militar','Videoaulas','Filmes','Projeto Theik','Projeto Theik House','Gastos Pessoais','PC Gamer','Teste Físico'].map((n,i)=>({id:uid(),name:n,color:COL[i%COL.length],cats:[]})),
     tasks:[],
     files:[],
     fin:[],
@@ -701,7 +726,8 @@ function defaultState(){
     pmOrd:[],
     pmExtra:[],
     pmPdfs:[],
-    cfsData:{}
+    cfsData:{},
+    leoMovies:[]
   };
 }
 
@@ -719,6 +745,10 @@ const CFS_CAMPOS=[
 let cfsCampo='prof';
 let cfsFolderId='';
 let cfsActiveVideo=null;
+
+const LEO_GENRES=['Ação','Aventura','Comédia','Drama','Suspense','Ficção Científica','Terror','Animação','Documentário','Romance'];
+let leoGenreFilter='ALL';
+let leoActiveMovie=null;
 
 let toastTm;
 function notify(msg){
@@ -762,6 +792,135 @@ function getYouTubeEmbedUrl(rawUrl){
   const id=extractYouTubeId(rawUrl);
   if(!id)return null;
   return `https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?rel=0&autoplay=1`;
+}
+
+function getYouTubeThumbUrl(rawUrl){
+  const id=extractYouTubeId(rawUrl);
+  if(!id)return '';
+  return `https://img.youtube.com/vi/${encodeURIComponent(id)}/hqdefault.jpg`;
+}
+
+/* ================= LEOFLIX — FILMES POR GÊNERO & PLAYER YOUTUBE ================= */
+function addLeoMovie(){
+  const titleInp=$('#leo-title');
+  const genreInp=$('#leo-genre');
+  const urlInp=$('#leo-url');
+  const noteInp=$('#leo-note');
+
+  const title=(titleInp?.value||'').trim();
+  const genre=(genreInp?.value||'').trim()||'Geral';
+  const parsed=parseDriveUrl(urlInp?.value);
+
+  if(!title){titleInp?.focus();notify('Informe o título do filme.');return}
+  if(!parsed){urlInp?.focus();notify('Cole um link válido do YouTube.');return}
+
+  const ytEmbed=getYouTubeEmbedUrl(parsed.url);
+  if(!ytEmbed){
+    urlInp?.focus();
+    notify('Use um link válido do YouTube (watch, youtu.be, shorts ou embed).');
+    return;
+  }
+
+  const movie={
+    id:uid(),
+    title,
+    genre,
+    url:parsed.url,
+    ytEmbed,
+    thumb:getYouTubeThumbUrl(parsed.url),
+    note:(noteInp?.value||'').trim(),
+    addedAt:TODAY
+  };
+
+  S.leoMovies=S.leoMovies||[];
+  S.leoMovies.push(movie);
+  leoActiveMovie=movie;
+  save();render();
+  notify(`"${title}" adicionado ao LEOFLIX em ${genre}!`);
+}
+
+function leoView(){
+  const movies=S.leoMovies||[];
+  const genres=[...new Set([...LEO_GENRES,...movies.map(m=>m.genre).filter(Boolean)])];
+  const filtered=leoGenreFilter==='ALL'
+    ? movies
+    : movies.filter(m=>m.genre===leoGenreFilter);
+
+  const grouped={};
+  filtered.forEach(m=>{
+    const g=m.genre||'Geral';
+    (grouped[g]=grouped[g]||[]).push(m);
+  });
+
+  const activeEmbed=leoActiveMovie?(leoActiveMovie.ytEmbed||getYouTubeEmbedUrl(leoActiveMovie.url)):null;
+
+  return `
+    <div class="kp">
+      <div><span>Filmes no Catálogo</span><b class="mono">${movies.length}</b></div>
+      <div><span>Gêneros Cadastrados</span><b class="mono">${[...new Set(movies.map(m=>m.genre).filter(Boolean))].length}</b></div>
+      <div><span>Filtro Atual</span><b>${esc(leoGenreFilter==='ALL'?'Todos os gêneros':leoGenreFilter)}</b></div>
+    </div>
+
+    <div class="pn">
+      <h3>Cadastrar Filme no LEOFLIX (YouTube)</h3>
+      <div class="ff">
+        <label>Título do filme<input id="leo-title" placeholder="Ex: Interestelar / Missão Impossível"></label>
+        <label>Gênero<input id="leo-genre" list="leo-genre-list" placeholder="Ex: Ação, Suspense, Drama"><datalist id="leo-genre-list">${genres.map(g=>`<option value="${esc(g)}">`).join('')}</datalist></label>
+        <label style="grid-column:span 2">Link do YouTube<input id="leo-url" type="url" placeholder="https://www.youtube.com/watch?v=... ou https://youtu.be/..."></label>
+        <label>Observação (opcional)<input id="leo-note" placeholder="Ex: Dublado / Legendado"></label>
+        <button class="btn pri" type="button" id="leo-add">+ Adicionar ao LEOFLIX</button>
+      </div>
+    </div>
+
+    ${activeEmbed ? `
+      <div class="leo-player-box">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;flex-wrap:wrap">
+          <div>
+            <span class="pill-tag" style="margin-right:6px">${esc(leoActiveMovie.genre||'Geral')}</span>
+            <b style="font-size:15px">${esc(leoActiveMovie.title)}</b>
+          </div>
+          <button type="button" class="btn" id="leo-close-player" style="min-height:30px;padding:2px 10px">Fechar player</button>
+        </div>
+        <iframe class="leo-yt-frame" src="${esc(activeEmbed)}" title="${esc(leoActiveMovie.title)}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
+      </div>
+    ` : ''}
+
+    <div class="tabs" style="margin:0 0 16px;justify-content:flex-start">
+      <button type="button" class="tab ${leoGenreFilter==='ALL'?'on':''}" data-leogenre="ALL">Todos (${movies.length})</button>
+      ${genres.map(g=>{
+        const cnt=movies.filter(m=>m.genre===g).length;
+        return `<button type="button" class="tab ${leoGenreFilter===g?'on':''}" data-leogenre="${esc(g)}">${esc(g)} (${cnt})</button>`;
+      }).join('')}
+    </div>
+
+    ${filtered.length
+      ? Object.entries(grouped).map(([gName,list])=>`
+          <div class="pn">
+            <h3>${esc(gName)} (${list.length})</h3>
+            <div class="leo-grid">
+              ${list.map(m=>`
+                <div class="leo-card">
+                  ${m.thumb?`<img class="leo-thumb" src="${esc(m.thumb)}" alt="${esc(m.title)}">`:`<div class="leo-thumb" style="display:grid;place-items:center;color:var(--mute);font-size:12px">YouTube</div>`}
+                  <div class="leo-card-body">
+                    <div class="leo-card-title">${esc(m.title)}</div>
+                    <div class="meta" style="margin:0">
+                      <span class="pill-tag">${esc(m.genre||'Geral')}</span>
+                      ${m.note?`<span>${esc(m.note)}</span>`:''}
+                    </div>
+                    <div class="leo-card-acts">
+                      <button class="btn pri" type="button" data-leowatch="${m.id}">Assistir</button>
+                      <a class="btn" href="${esc(m.url)}" target="_blank" rel="noopener">YouTube</a>
+                      <button class="btn bad" type="button" data-leodel="${m.id}" aria-label="Excluir ${esc(m.title)}">×</button>
+                    </div>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `).join('')
+      : '<div class="empty">Nenhum filme encontrado neste gênero no LEOFLIX. Cadastre um filme com link do YouTube acima.</div>'
+    }
+  `;
 }
 
 /* ================= VIDEOAULAS — CAMPOS, PASTAS, YOUTUBE, VÍDEOS & PDFs ================= */
@@ -1788,8 +1947,10 @@ const isTrade=s=>/theik$/i.test((s?.name||'').trim())||/^projeto theik$/i.test((
 const isTaf=s=>/teste\s*f[ií]sico|\btaf\b/i.test(s?.name||'');
 const isPm=s=>/pol[ií]cia\s*militar|\bpm\b/i.test(s?.name||'');
 const isVideoaulas=s=>/videoaulas?|\bcfs\b/i.test(s?.name||'');
+const isFilmes=s=>/\bfilmes?\b/i.test(s?.name||'');
 
 function defaultModeFor(s){
+  if(isFilmes(s))return 'leoflix';
   if(isVideoaulas(s))return 'cfs';
   if(isPm(s))return 'pm';
   if(isTaf(s))return 'taf';
@@ -1879,6 +2040,7 @@ function homeView(){
   const tafSub=S.subs.find(isTaf);
   const pmSub=S.subs.find(isPm);
   const vidSub=S.subs.find(isVideoaulas);
+  const filmSub=S.subs.find(isFilmes);
   const focusList=[...lateTasks,...todayTasks].sort(cmp).slice(0,5);
 
   return `
@@ -1889,6 +2051,7 @@ function homeView(){
       </div>
       <div class="tabs">
         <button class="tab" type="button" data-v="hoje">Ver Hoje</button>
+        ${filmSub?`<button class="tab" type="button" data-v="${filmSub.id}" data-force-mode="leoflix">LEOFLIX</button>`:''}
         ${vidSub?`<button class="tab" type="button" data-v="${vidSub.id}" data-force-mode="cfs">${esc(vidSub.name)}</button>`:''}
         ${pmSub?`<button class="tab" type="button" data-v="${pmSub.id}" data-force-mode="pm">Escala PM</button>`:''}
         ${tafSub?`<button class="tab" type="button" data-v="${tafSub.id}" data-force-mode="taf">Teste Físico</button>`:''}
@@ -2020,6 +2183,7 @@ function render(){
     m.innerHTML=
       `<div class="head"><div style="display:flex;align-items:center;gap:11px"><span class="dot" style="width:14px;height:14px;border-radius:4px;background:${s.color};flex:none"></span><div><span class="eyebrow">Assunto</span><h1>${esc(s.name)}</h1></div></div>`+
       `<div class="tabs">`+
+      `${isFilmes(s)?`<button class="tab ${mode==='leoflix'?'on':''}" data-m="leoflix">LEOFLIX</button>`:''}`+
       `${isVideoaulas(s)?`<button class="tab ${mode==='cfs'?'on':''}" data-m="cfs">${esc(s.name)}</button>`:''}`+
       `${isPm(s)?`<button class="tab ${mode==='pm'?'on':''}" data-m="pm">Escala & Atividades</button>`:''}`+
       `${isTaf(s)?`<button class="tab ${mode==='taf'?'on':''}" data-m="taf">Teste Físico</button>`:''}`+
@@ -2030,7 +2194,9 @@ function render(){
       `<button class="tab" id="es">Editar</button></div></div>`+
       `<p class="sub mono">${T.filter(t=>t.done).length} de ${T.length} concluídas${tot?' · Total '+brl(tot):''}</p>`;
 
-    if(mode==='cfs'){
+    if(mode==='leoflix'){
+      m.innerHTML+=leoView();
+    }else if(mode==='cfs'){
       m.innerHTML+=cfsView(view);
     }else if(mode==='pm'){
       m.innerHTML+=pmView();
@@ -2272,7 +2438,7 @@ function drawS(){
   csub.cats=csub.cats||[];
   $('#ds').innerHTML=`<div class="f">
     <h2>${csub.isNew?'Novo assunto':'Editar assunto'}</h2>
-    <label>Nome<input id="sn" value="${esc(csub.name)}" placeholder="Ex: Videoaulas"></label>
+    <label>Nome<input id="sn" value="${esc(csub.name)}" placeholder="Ex: Filmes"></label>
     <div>
       <label style="margin-bottom:6px">Categorias do assunto</label>
       <div style="display:flex;gap:6px;margin-bottom:8px">
@@ -2328,6 +2494,21 @@ document.addEventListener('click',async e=>{
     currentUser=null;S=defaultState();updateAuthUI();notify('Sessão encerrada.');
   }
   else if(id==='syncnow'){await syncAfterLogin();notify('Sincronização concluída!')}
+  else if(id==='leo-add'){addLeoMovie()}
+  else if(g('data-leogenre')){leoGenreFilter=g('data-leogenre').dataset.leogenre;render()}
+  else if(g('data-leowatch')){
+    const m=(S.leoMovies||[]).find(x=>x.id===g('data-leowatch').dataset.leowatch);
+    if(m){leoActiveMovie=m;render()}
+  }
+  else if(id==='leo-close-player'){leoActiveMovie=null;render()}
+  else if(g('data-leodel')){
+    const b=g('data-leodel'),mid=b.dataset.leodel;
+    if(b.dataset.arm){
+      S.leoMovies=(S.leoMovies||[]).filter(x=>x.id!==mid);
+      if(leoActiveMovie?.id===mid)leoActiveMovie=null;
+      save();render();notify('Filme removido do LEOFLIX.');
+    }else{b.dataset.arm=1;b.textContent='Confirmar'}
+  }
   else if(g('data-cfscampo')){cfsCampo=g('data-cfscampo').dataset.cfscampo;cfsFolderId='';cfsActiveVideo=null;render()}
   else if(id==='cfs-folder-add'){createCfsFolder(view)}
   else if(g('data-cfsfolder')){cfsFolderId=g('data-cfsfolder').dataset.cfsfolder;cfsActiveVideo=null;render()}
@@ -2419,9 +2600,9 @@ document.addEventListener('click',async e=>{
     const el=g('data-v');
     view=el.dataset.v;
     mode=el.dataset.forceMode||defaultModeFor(sub(view));
-    fcat='';cfsActiveVideo=null;render();
+    fcat='';cfsActiveVideo=null;leoActiveMovie=null;render();
   }
-  else if(g('data-m')){mode=g('data-m').dataset.m;cfsActiveVideo=null;render()}
+  else if(g('data-m')){mode=g('data-m').dataset.m;cfsActiveVideo=null;leoActiveMovie=null;render()}
   else if(g('data-st')){fstatus=g('data-st').dataset.st;render()}
   else if(g('data-c')){
     const t=S.tasks.find(x=>x.id===g('data-c').dataset.c);
@@ -2536,6 +2717,7 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Enter'&&e.target.id==='q')addQuick();
   if(e.key==='Enter'&&e.target.id==='fa')addFin();
   if(e.key==='Enter'&&e.target.id==='trval')addTrade();
+  if(e.key==='Enter'&&e.target.id==='leo-url'){e.preventDefault();addLeoMovie()}
   if(e.key==='Enter'&&e.target.id==='cfs-folder-name'){e.preventDefault();createCfsFolder(view)}
   if(e.key==='Enter'&&e.target.id==='cfs-link-url'){e.preventDefault();addCfsLink(view)}
   if(e.key==='Enter'&&e.target.id==='pm-copom-seq'){e.preventDefault();applyCopomSequence()}
@@ -2605,7 +2787,7 @@ function gastos(){
 function openBk(){
   $('#dk').innerHTML=`<div class="f">
     <h2>Backup dos dados</h2>
-    <p class="sub" style="margin:0">Baixe um arquivo <code>.json</code> com seus assuntos, tarefas, anexos, arquivos, links do Drive, escala PM, Videoaulas, trades, teste físico e lançamentos financeiros.</p>
+    <p class="sub" style="margin:0">Baixe um arquivo <code>.json</code> com seus assuntos, tarefas, anexos, arquivos, links do Drive, LEOFLIX, escala PM, Videoaulas, trades, teste físico e lançamentos financeiros.</p>
     <div class="acts" style="justify-content:flex-start"><button class="btn pri" type="button" id="bx">Exportar arquivo (.json)</button></div>
     <label>Restaurar de um backup (substitui os dados atuais e envia à nuvem)<input type="file" id="rf" accept=".json,application/json"></label>
     <p id="bm" class="sub" style="margin:0" role="status"></p>
@@ -2655,6 +2837,7 @@ const mig=()=>{
   S.pmExtra=S.pmExtra||[];
   S.pmPdfs=S.pmPdfs||[];
   S.cfsData=S.cfsData||{};
+  S.leoMovies=S.leoMovies||[];
   S.subs.forEach(s=>s.cats=s.cats||[]);
   S.tasks.forEach(t=>{
     t.cat=t.cat||'';
