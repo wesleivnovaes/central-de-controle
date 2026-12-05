@@ -698,6 +698,7 @@ import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 
 const SUPABASE_URL = 'https://byblclubmufznpcjrcsv.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_hgLz5z_Hr-9MhJ4l3NAL4A_TfGkc8cV';
+const MAX_CLOUD_BYTES = 4500000;
 const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const $=s=>document.querySelector(s),uid=()=>Math.random().toString(36).slice(2,9);
@@ -756,7 +757,7 @@ function notify(msg){
   el.textContent=msg;
   el.classList.add('show');
   clearTimeout(toastTm);
-  toastTm=setTimeout(()=>el.classList.remove('show'),3000);
+  toastTm=setTimeout(()=>el.classList.remove('show'),3200);
 }
 
 function setSyncStatus(st,lbl){
@@ -1856,25 +1857,82 @@ function updateAuthUI(){
   }
 }
 
+async function getAuthHeaders(){
+  let token=SUPABASE_KEY;
+  try{
+    const { data }=await supabase.auth.getSession();
+    if(data?.session?.access_token){
+      token=data.session.access_token;
+    }
+  }catch(e){}
+  return {
+    'Content-Type':'application/json',
+    'apikey':SUPABASE_KEY,
+    'Authorization':`Bearer ${token}`
+  };
+}
+
 async function cloudPull(){
   if(!currentUser)return {ok:false,state:null};
   setSyncStatus('busy','Buscando nuvem...');
-  const{data,error}=await supabase.from('user_state').select('state,updated_at').eq('user_id',currentUser.id).maybeSingle();
-  if(error){
+  try{
+    const headers=await getAuthHeaders();
+    const url=`${SUPABASE_URL}/rest/v1/user_state?select=state,updated_at&user_id=eq.${encodeURIComponent(currentUser.id)}`;
+    const res=await fetch(url,{method:'GET',headers});
+    if(!res.ok){
+      const errTxt=await res.text();
+      throw new Error(`HTTP ${res.status}: ${errTxt}`);
+    }
+    const rows=await res.json();
+    const row=Array.isArray(rows)?rows[0]:rows;
+    setSyncStatus('ok','Nuvem conectada');
+    return {ok:true,state:row?.state||null};
+  }catch(err){
+    console.error('Erro cloudPull:',err);
     setSyncStatus('err','Erro ao sincronizar');
     notify('Erro ao buscar dados da nuvem.');
     return {ok:false,state:null};
   }
-  setSyncStatus('ok','Nuvem conectada');
-  return {ok:true,state:data?.state||null};
 }
 
 async function cloudPush(){
   if(!currentUser)return;
   setSyncStatus('busy','Salvando na nuvem...');
-  const{error}=await supabase.from('user_state').upsert({user_id:currentUser.id,state:S,updated_at:new Date().toISOString()},{onConflict:'user_id'});
-  if(error){setSyncStatus('err','Falha ao salvar na nuvem');notify('Erro ao salvar na nuvem: '+error.message)}
-  else{setSyncStatus('ok','Sincronizado')}
+  try{
+    const headers=await getAuthHeaders();
+    headers['Prefer']='resolution=merge-duplicates,return=minimal';
+
+    const payload=JSON.stringify({
+      user_id:currentUser.id,
+      state:S,
+      updated_at:new Date().toISOString()
+    });
+
+    const byteLen=new TextEncoder().encode(payload).length;
+    if(byteLen>MAX_CLOUD_BYTES){
+      const mb=(byteLen/1048576).toFixed(1);
+      setSyncStatus('err','Dados muito grandes p/ nuvem');
+      notify(`Estado com ${mb} MB (muito pesado para salvar rápido na nuvem). Prefira links do Drive/YouTube ou remova arquivos grandes.`);
+      return;
+    }
+
+    const res=await fetch(`${SUPABASE_URL}/rest/v1/user_state?on_conflict=user_id`,{
+      method:'POST',
+      headers,
+      body:payload
+    });
+
+    if(!res.ok){
+      const errTxt=await res.text();
+      throw new Error(`HTTP ${res.status}: ${errTxt}`);
+    }
+
+    setSyncStatus('ok','Sincronizado');
+  }catch(err){
+    console.error('Erro cloudPush:',err);
+    setSyncStatus('err','Falha ao salvar na nuvem');
+    notify('Erro ao salvar na nuvem: '+(err.message||err));
+  }
 }
 
 async function syncAfterLogin(){
