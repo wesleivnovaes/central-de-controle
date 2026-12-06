@@ -517,7 +517,6 @@ dialog::backdrop{background:rgba(5,12,17,.64);backdrop-filter:blur(8px)}
 .fn{flex:1;min-width:140px}
 .fn b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
 
-/* LEOFLIX — Filmes por Gênero & Player YouTube */
 .leo-player-box{
   margin-bottom:16px;border-radius:16px;overflow:hidden;
   border:1px solid var(--line);background:var(--panel-2);padding:14px;
@@ -542,7 +541,6 @@ dialog::backdrop{background:rgba(5,12,17,.64);backdrop-filter:blur(8px)}
 .leo-card-title{font-weight:700;font-size:14.5px;line-height:1.35}
 .leo-card-acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto;padding-top:4px}
 
-/* Videoaulas — Campos, Pastas, YouTube, Vídeos & PDFs */
 .cfs-folders{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
 .cfs-folder-btn{
   border:1px solid var(--line);background:var(--panel-2);border-radius:11px;
@@ -592,7 +590,42 @@ dialog::backdrop{background:rgba(5,12,17,.64);backdrop-filter:blur(8px)}
 .cr .meta{justify-content:space-between}
 svg.ch{width:100%;height:auto;display:block}
 
-/* Polícia Militar — Agenda & Escala */
+/* Desafio Financeiro — Grade de Quadradinhos do Vídeo */
+.ch-presets{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:14px}
+.ch-preset-btn{
+  border:1px solid var(--line);background:var(--panel-2);border-radius:11px;
+  padding:7px 12px;font-size:12.5px;font-weight:700;display:inline-flex;align-items:center;gap:6px;
+}
+.ch-preset-btn:hover{border-color:var(--acc);background:var(--panel-solid)}
+.ch-preset-btn.on{background:var(--acc);color:var(--accink);border-color:var(--acc)}
+.ch-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(68px,1fr));
+  gap:8px;
+  margin-top:12px;
+}
+.ch-cell{
+  border:1px solid var(--line-soft);
+  background:var(--panel-2);
+  border-radius:11px;
+  padding:8px 6px;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:2px;
+  min-height:54px;
+  font-weight:700;
+}
+.ch-cell:hover{border-color:var(--acc);background:var(--panel-solid);transform:translateY(-1px)}
+.ch-cell.done{
+  background:var(--ok-soft);
+  border-color:color-mix(in srgb,var(--ok) 60%,var(--line));
+  color:var(--ok);
+}
+.ch-cell .ch-val{font-size:12.5px;line-height:1.15}
+.ch-cell .ch-st{font-size:10px;opacity:.82}
+
 .pm-cal-head{
   display:grid;grid-template-columns:repeat(7,1fr);gap:6px;
   margin-bottom:6px;text-align:center;
@@ -633,7 +666,6 @@ svg.ch{width:100%;height:auto;display:block}
   background:var(--ok-soft);color:var(--ok);border:1px solid color-mix(in srgb,var(--ok) 35%,transparent);
 }
 
-/* Teste Físico */
 .taf-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;margin-bottom:18px;align-items:start}
 .taf-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
 .taf-metric-pill{
@@ -711,12 +743,41 @@ const fd=d=>d===TODAY?'Hoje':new Date(d+'T00:00').toLocaleDateString('pt-BR',{we
 const brl=v=>Number(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 const sbrl=v=>(v>0?'+':v<0?'−':'')+brl(Math.abs(v||0));
 
+const CHALLENGE_PRESETS=[1000,2000,5000,10000,20000,50000,80000,100000,200000];
+
+function buildChallengeCells(target){
+  const goal=Math.max(1,Math.round(Number(target)||1000));
+  const cells=[];
+  let sum=0;
+  let n=1;
+  while(sum<goal){
+    const rem=goal-sum;
+    const val=rem>=n?n:rem;
+    cells.push({idx:n,val,done:false});
+    sum+=val;
+    n++;
+    if(n>5000)break;
+  }
+  return cells;
+}
+
+function createChallengeObj(target,customLabel=''){
+  const goal=Math.max(1,Math.round(Number(target)||1000));
+  return {
+    id:uid(),
+    target:goal,
+    title:customLabel||(CHALLENGE_PRESETS.includes(goal)?`Desafio ${brl(goal)}`:`Desafio Personalizado ${brl(goal)}`),
+    createdAt:TODAY,
+    cells:buildChallengeCells(goal)
+  };
+}
+
 function defaultState(){
   return {
     theme:'auto',
     accent:'',
     updatedAt:0,
-    subs:['Polícia Militar','Videoaulas','Filmes','Projeto Theik','Projeto Theik House','Gastos Pessoais','PC Gamer','Teste Físico'].map((n,i)=>({id:uid(),name:n,color:COL[i%COL.length],cats:[]})),
+    subs:['Polícia Militar','Videoaulas','Filmes','Desafio Financeiro','Projeto Theik','Projeto Theik House','Gastos Pessoais','PC Gamer','Teste Físico'].map((n,i)=>({id:uid(),name:n,color:COL[i%COL.length],cats:[]})),
     tasks:[],
     files:[],
     fin:[],
@@ -728,7 +789,8 @@ function defaultState(){
     pmExtra:[],
     pmPdfs:[],
     cfsData:{},
-    leoMovies:[]
+    leoMovies:[],
+    challenges:[]
   };
 }
 
@@ -737,6 +799,8 @@ let currentUser=null;
 let syncState='ok';
 let syncLabel='Sincronizado';
 let view='inicio',mode='tarefas',cur=null,csub=null,delArm=false,fcat='',fm=CUR_MONTH,tm=CUR_MONTH,pmMonth=CUR_MONTH,pmSelDate=TODAY,qtext='',fstatus='all';
+
+let activeChallengeId='';
 
 const CFS_CAMPOS=[
   {key:'prof',label:'Conhecimentos Profissionais'},
@@ -766,6 +830,153 @@ function setSyncStatus(st,lbl){
   const dot=$('.sync-dot'),txt=$('.sync-txt');
   if(dot){dot.className='sync-dot'+(st==='busy'?' busy':st==='err'?' err':'')}
   if(txt)txt.textContent=lbl;
+}
+
+/* ================= DESAFIO FINANCEIRO (PARÂMETROS DO VÍDEO) ================= */
+function ensureChallenges(){
+  S.challenges=S.challenges||[];
+  if(!S.challenges.length){
+    S.challenges.push(createChallengeObj(1000,'Desafio R$ 1.000'));
+  }
+  S.challenges.forEach(ch=>{
+    if(!Array.isArray(ch.cells)||!ch.cells.length){
+      ch.cells=buildChallengeCells(ch.target||1000);
+    }
+  });
+  let current=S.challenges.find(c=>c.id===activeChallengeId);
+  if(!current){
+    current=S.challenges[0];
+    activeChallengeId=current.id;
+  }
+  return current;
+}
+
+function startPresetChallenge(target){
+  const goal=Math.max(1,Math.round(Number(target)||1000));
+  const existing=(S.challenges||[]).find(c=>Number(c.target)===goal && /^Desafio R\$/.test(c.title));
+  if(existing){
+    activeChallengeId=existing.id;
+    render();
+    notify(`Desafio de ${brl(goal)} selecionado!`);
+    return;
+  }
+  const ch=createChallengeObj(goal,`Desafio ${brl(goal)}`);
+  S.challenges.push(ch);
+  activeChallengeId=ch.id;
+  save();render();
+  notify(`Desafio de ${brl(goal)} criado com ${ch.cells.length} quadradinhos!`);
+}
+
+function startCustomChallenge(){
+  const inp=$('#ch-custom-val');
+  const nameInp=$('#ch-custom-name');
+  const val=Math.round(parseFloat(inp?.value)||0);
+  if(!(val>0)){inp?.focus();notify('Informe um valor maior que R$ 0.');return}
+  if(val>500000){notify('Informe um valor de até R$ 500.000.');return}
+  const lbl=(nameInp?.value||'').trim()||`Desafio ${brl(val)}`;
+  const ch=createChallengeObj(val,lbl);
+  S.challenges.push(ch);
+  activeChallengeId=ch.id;
+  save();render();
+  notify(`${lbl} criado com ${ch.cells.length} depósitos!`);
+}
+
+function toggleChallengeCell(chId,cellIdx){
+  const ch=(S.challenges||[]).find(c=>c.id===chId);
+  if(!ch)return;
+  const cell=(ch.cells||[]).find(x=>x.idx===cellIdx);
+  if(!cell)return;
+  cell.done=!cell.done;
+  save();render();
+  notify(cell.done?`Marcado: ${brl(cell.val)} depositado!`:`Desmarcado: ${brl(cell.val)}.`);
+}
+
+function resetChallengeCells(chId){
+  const ch=(S.challenges||[]).find(c=>c.id===chId);
+  if(!ch)return;
+  ch.cells.forEach(x=>x.done=false);
+  save();render();
+  notify('Marcações do desafio zeradas.');
+}
+
+function deleteChallenge(chId){
+  if((S.challenges||[]).length<=1){
+    notify('Mantenha pelo menos um desafio ativo.');
+    return;
+  }
+  S.challenges=(S.challenges||[]).filter(c=>c.id!==chId);
+  activeChallengeId=S.challenges[0]?.id||'';
+  save();render();
+  notify('Desafio removido.');
+}
+
+function challengeView(){
+  const ch=ensureChallenges();
+  const cells=ch.cells||[];
+  const doneCells=cells.filter(c=>c.done);
+  const saved=doneCells.reduce((a,c)=>a+Number(c.val||0),0);
+  const target=Number(ch.target)||cells.reduce((a,c)=>a+Number(c.val||0),0);
+  const remaining=Math.max(0,target-saved);
+  const pct=target>0?Math.min(100,(saved/target)*100):0;
+  const minDeposit=cells.length?Math.min(...cells.map(c=>c.val)):0;
+  const maxDeposit=cells.length?Math.max(...cells.map(c=>c.val)):0;
+
+  return `
+    <div class="pn">
+      <h3>Parâmetros do Vídeo — Escolha ou Crie um Desafio</h3>
+      <p class="sub" style="margin:0 0 12px">Cada quadradinho representa o valor em reais a depositar (começando em R$ 1). Clique nos quadradinhos para marcar como concluído conforme depositar.</p>
+      <div class="ch-presets">
+        ${CHALLENGE_PRESETS.map(v=>{
+          const isCur=Number(ch.target)===v;
+          return `<button type="button" class="ch-preset-btn ${isCur?'on':''}" data-chpreset="${v}">${brl(v)}</button>`;
+        }).join('')}
+      </div>
+      <div class="ff">
+        <label>Meta personalizada (R$)<input id="ch-custom-val" type="number" min="1" max="500000" step="1" placeholder="Ex: 40000"></label>
+        <label>Nome do desafio (opcional)<input id="ch-custom-name" placeholder="Ex: Reserva 2027"></label>
+        <button class="btn pri" type="button" id="ch-custom-add">+ Criar desafio</button>
+      </div>
+    </div>
+
+    <div class="pn">
+      <h3>Seus Desafios Ativos</h3>
+      <div class="cfs-folders" style="margin-bottom:0">
+        ${S.challenges.map(item=>{
+          const iSaved=(item.cells||[]).filter(x=>x.done).reduce((a,x)=>a+Number(x.val||0),0);
+          const iTarget=Number(item.target)||1;
+          const iPct=Math.min(100,Math.round((iSaved/iTarget)*100));
+          return `<div style="display:inline-flex;align-items:center;gap:4px">
+            <button type="button" class="cfs-folder-btn ${item.id===ch.id?'on':''}" data-chpick="${item.id}">
+              <span>${esc(item.title)}</span>
+              <span class="mono" style="opacity:.85">(${iPct}%)</span>
+            </button>
+            ${S.challenges.length>1?`<button type="button" class="btn bad" data-chdel="${item.id}" style="min-height:32px;padding:2px 8px;font-size:12px" aria-label="Excluir desafio">×</button>`:''}
+          </div>`;
+        }).join('')}
+      </div>
+    </div>
+
+    <div class="kp">
+      <div><span>Guardado</span><b class="mono" style="color:var(--ok)">${brl(saved)}</b></div>
+      <div><span>Meta do Desafio</span><b class="mono">${brl(target)}</b></div>
+      <div><span>Falta Guardar</span><b class="mono" style="color:var(--acc)">${brl(remaining)}</b></div>
+      <div><span>Quadradinhos Marcados</span><b class="mono">${doneCells.length} / ${cells.length} <small style="font-size:12px;color:var(--mute)">(${pct.toFixed(1)}%)</small></b></div>
+    </div>
+
+    <div class="pn">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px">
+        <h3 style="margin:0">${esc(ch.title)} — Grade de Depósitos (${brl(minDeposit)} até ${brl(maxDeposit)})</h3>
+        <button class="btn bad" type="button" id="ch-reset" style="min-height:30px;padding:2px 10px;font-size:12px">Desmarcar tudo</button>
+      </div>
+      <div class="bar" style="height:10px;margin-bottom:14px"><i style="width:${pct}%;background:var(--ok)"></i></div>
+      <div class="ch-grid">
+        ${cells.map(c=>`<button type="button" class="ch-cell ${c.done?'done':''}" data-chcell="${ch.id}|${c.idx}" aria-pressed="${c.done}" title="Depósito ${brl(c.val)} (${c.done?'Concluído':'Pendente'})">
+          <span class="ch-val mono">${brl(c.val)}</span>
+          <span class="ch-st">${c.done?'✓ Feito':'Marcar'}</span>
+        </button>`).join('')}
+      </div>
+    </div>
+  `;
 }
 
 /* ================= YOUTUBE HELPER ================= */
@@ -2006,8 +2217,10 @@ const isTaf=s=>/teste\s*f[ií]sico|\btaf\b/i.test(s?.name||'');
 const isPm=s=>/pol[ií]cia\s*militar|\bpm\b/i.test(s?.name||'');
 const isVideoaulas=s=>/videoaulas?|\bcfs\b/i.test(s?.name||'');
 const isFilmes=s=>/\bfilmes?\b/i.test(s?.name||'');
+const isDesafio=s=>/desafio\s*financeiro|\bdesafios?\b/i.test(s?.name||'');
 
 function defaultModeFor(s){
+  if(isDesafio(s))return 'desafio';
   if(isFilmes(s))return 'leoflix';
   if(isVideoaulas(s))return 'cfs';
   if(isPm(s))return 'pm';
@@ -2099,6 +2312,7 @@ function homeView(){
   const pmSub=S.subs.find(isPm);
   const vidSub=S.subs.find(isVideoaulas);
   const filmSub=S.subs.find(isFilmes);
+  const chalSub=S.subs.find(isDesafio);
   const focusList=[...lateTasks,...todayTasks].sort(cmp).slice(0,5);
 
   return `
@@ -2109,6 +2323,7 @@ function homeView(){
       </div>
       <div class="tabs">
         <button class="tab" type="button" data-v="hoje">Ver Hoje</button>
+        ${chalSub?`<button class="tab" type="button" data-v="${chalSub.id}" data-force-mode="desafio">Desafio Financeiro</button>`:''}
         ${filmSub?`<button class="tab" type="button" data-v="${filmSub.id}" data-force-mode="leoflix">LEOFLIX</button>`:''}
         ${vidSub?`<button class="tab" type="button" data-v="${vidSub.id}" data-force-mode="cfs">${esc(vidSub.name)}</button>`:''}
         ${pmSub?`<button class="tab" type="button" data-v="${pmSub.id}" data-force-mode="pm">Escala PM</button>`:''}
@@ -2241,6 +2456,7 @@ function render(){
     m.innerHTML=
       `<div class="head"><div style="display:flex;align-items:center;gap:11px"><span class="dot" style="width:14px;height:14px;border-radius:4px;background:${s.color};flex:none"></span><div><span class="eyebrow">Assunto</span><h1>${esc(s.name)}</h1></div></div>`+
       `<div class="tabs">`+
+      `${isDesafio(s)?`<button class="tab ${mode==='desafio'?'on':''}" data-m="desafio">Desafio Financeiro</button>`:''}`+
       `${isFilmes(s)?`<button class="tab ${mode==='leoflix'?'on':''}" data-m="leoflix">LEOFLIX</button>`:''}`+
       `${isVideoaulas(s)?`<button class="tab ${mode==='cfs'?'on':''}" data-m="cfs">${esc(s.name)}</button>`:''}`+
       `${isPm(s)?`<button class="tab ${mode==='pm'?'on':''}" data-m="pm">Escala & Atividades</button>`:''}`+
@@ -2252,7 +2468,9 @@ function render(){
       `<button class="tab" id="es">Editar</button></div></div>`+
       `<p class="sub mono">${T.filter(t=>t.done).length} de ${T.length} concluídas${tot?' · Total '+brl(tot):''}</p>`;
 
-    if(mode==='leoflix'){
+    if(mode==='desafio'){
+      m.innerHTML+=challengeView();
+    }else if(mode==='leoflix'){
       m.innerHTML+=leoView();
     }else if(mode==='cfs'){
       m.innerHTML+=cfsView(view);
@@ -2496,7 +2714,7 @@ function drawS(){
   csub.cats=csub.cats||[];
   $('#ds').innerHTML=`<div class="f">
     <h2>${csub.isNew?'Novo assunto':'Editar assunto'}</h2>
-    <label>Nome<input id="sn" value="${esc(csub.name)}" placeholder="Ex: Filmes"></label>
+    <label>Nome<input id="sn" value="${esc(csub.name)}" placeholder="Ex: Desafio Financeiro"></label>
     <div>
       <label style="margin-bottom:6px">Categorias do assunto</label>
       <div style="display:flex;gap:6px;margin-bottom:8px">
@@ -2552,6 +2770,19 @@ document.addEventListener('click',async e=>{
     currentUser=null;S=defaultState();updateAuthUI();notify('Sessão encerrada.');
   }
   else if(id==='syncnow'){await syncAfterLogin();notify('Sincronização concluída!')}
+  else if(g('data-chpreset')){startPresetChallenge(g('data-chpreset').dataset.chpreset)}
+  else if(id==='ch-custom-add'){startCustomChallenge()}
+  else if(g('data-chpick')){activeChallengeId=g('data-chpick').dataset.chpick;render()}
+  else if(g('data-chcell')){
+    const [chId,idxStr]=g('data-chcell').dataset.chcell.split('|');
+    toggleChallengeCell(chId,+idxStr);
+  }
+  else if(id==='ch-reset'){resetChallengeCells(activeChallengeId)}
+  else if(g('data-chdel')){
+    const b=g('data-chdel'),chId=b.dataset.chdel;
+    if(b.dataset.arm){deleteChallenge(chId)}
+    else{b.dataset.arm=1;b.textContent='Confirmar'}
+  }
   else if(id==='leo-add'){addLeoMovie()}
   else if(g('data-leogenre')){leoGenreFilter=g('data-leogenre').dataset.leogenre;render()}
   else if(g('data-leowatch')){
@@ -2775,6 +3006,7 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Enter'&&e.target.id==='q')addQuick();
   if(e.key==='Enter'&&e.target.id==='fa')addFin();
   if(e.key==='Enter'&&e.target.id==='trval')addTrade();
+  if(e.key==='Enter'&&e.target.id==='ch-custom-val'){e.preventDefault();startCustomChallenge()}
   if(e.key==='Enter'&&e.target.id==='leo-url'){e.preventDefault();addLeoMovie()}
   if(e.key==='Enter'&&e.target.id==='cfs-folder-name'){e.preventDefault();createCfsFolder(view)}
   if(e.key==='Enter'&&e.target.id==='cfs-link-url'){e.preventDefault();addCfsLink(view)}
@@ -2845,7 +3077,7 @@ function gastos(){
 function openBk(){
   $('#dk').innerHTML=`<div class="f">
     <h2>Backup dos dados</h2>
-    <p class="sub" style="margin:0">Baixe um arquivo <code>.json</code> com seus assuntos, tarefas, anexos, arquivos, links do Drive, LEOFLIX, escala PM, Videoaulas, trades, teste físico e lançamentos financeiros.</p>
+    <p class="sub" style="margin:0">Baixe um arquivo <code>.json</code> com seus assuntos, tarefas, anexos, arquivos, links do Drive, LEOFLIX, Desafio Financeiro, escala PM, Videoaulas, trades, teste físico e lançamentos financeiros.</p>
     <div class="acts" style="justify-content:flex-start"><button class="btn pri" type="button" id="bx">Exportar arquivo (.json)</button></div>
     <label>Restaurar de um backup (substitui os dados atuais e envia à nuvem)<input type="file" id="rf" accept=".json,application/json"></label>
     <p id="bm" class="sub" style="margin:0" role="status"></p>
@@ -2896,6 +3128,10 @@ const mig=()=>{
   S.pmPdfs=S.pmPdfs||[];
   S.cfsData=S.cfsData||{};
   S.leoMovies=S.leoMovies||[];
+  S.challenges=S.challenges||[];
+  if(!S.subs.some(isDesafio)){
+    S.subs.push({id:uid(),name:'Desafio Financeiro',color:COL[S.subs.length%COL.length],cats:[]});
+  }
   S.subs.forEach(s=>s.cats=s.cats||[]);
   S.tasks.forEach(t=>{
     t.cat=t.cat||'';
