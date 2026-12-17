@@ -590,7 +590,7 @@ dialog::backdrop{background:rgba(5,12,17,.64);backdrop-filter:blur(8px)}
 .cr .meta{justify-content:space-between}
 svg.ch{width:100%;height:auto;display:block}
 
-/* Desafio Financeiro — Grade de Quadradinhos do Vídeo */
+/* Desafio Financeiro */
 .ch-presets{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:14px}
 .ch-preset-btn{
   border:1px solid var(--line);background:var(--panel-2);border-radius:11px;
@@ -665,6 +665,45 @@ svg.ch{width:100%;height:auto;display:block}
   padding:10px 12px;border-radius:11px;font-size:12.5px;font-weight:600;
   background:var(--ok-soft);color:var(--ok);border:1px solid color-mix(in srgb,var(--ok) 35%,transparent);
 }
+
+/* Quartos de Hora & Calculadora de Escala */
+.qh-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:16px;margin-top:12px}
+.qh-table-wrap{overflow-x:auto;border:1px solid var(--line-soft);border-radius:12px;background:var(--panel-2)}
+table.qh-tbl{width:100%;border-collapse:collapse;font-size:13px}
+table.qh-tbl th,table.qh-tbl td{padding:7px 8px;border-bottom:1px solid var(--line-soft);text-align:center}
+table.qh-tbl th{background:var(--panel-solid);font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute);font-weight:700}
+table.qh-tbl tr:last-child td{border-bottom:0}
+table.qh-tbl tr.qh-now{box-shadow:inset 3px 0 0 var(--acc);background:color-mix(in srgb,var(--acc) 12%,transparent)}
+.qh-q-tag{
+  display:inline-block;padding:2px 7px;border-radius:6px;font-weight:700;font-size:11.5px;
+  background:rgba(235,198,25,.35);color:var(--ink);border:1px solid rgba(185,148,0,.35);
+}
+.qh-val-pill{
+  display:inline-flex;align-items:center;justify-content:center;min-width:34px;
+  padding:2px 7px;border-radius:6px;font-weight:700;font-size:12px;
+  background:var(--panel-solid);border:1px solid var(--line-soft);
+}
+.qh-val-pill.rest{
+  background:var(--ok-soft);color:var(--ok);border-color:color-mix(in srgb,var(--ok) 45%,transparent);
+}
+.qh-edit-inp{
+  width:64px;padding:4px 6px;border-radius:7px;font-size:12.5px;font-weight:700;text-align:center;
+}
+.qh-cycle-grid{
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:12px;
+}
+.qh-slot{
+  border:1px solid var(--line-soft);background:var(--panel-2);border-radius:11px;
+  padding:9px 10px;display:grid;gap:3px;
+}
+.qh-slot.work{border-color:color-mix(in srgb,var(--acc) 50%,var(--line));background:color-mix(in srgb,var(--acc) 8%,var(--panel-2))}
+.qh-slot.rest{border-color:color-mix(in srgb,var(--ok) 55%,var(--line));background:color-mix(in srgb,var(--ok) 11%,var(--panel-2))}
+.qh-slot.now-slot{box-shadow:0 0 0 2px var(--acc)}
+.qh-slot-top{display:flex;justify-content:space-between;align-items:center;font-size:11.5px;font-weight:700}
+.qh-slot-type{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+.qh-slot.work .qh-slot-type{color:var(--acc)}
+.qh-slot.rest .qh-slot-type{color:var(--ok)}
+.qh-slot-vals{font-size:12px;font-weight:700;color:var(--ink)}
 
 .taf-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;margin-bottom:18px;align-items:start}
 .taf-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
@@ -788,6 +827,7 @@ function defaultState(){
     pmOrd:[],
     pmExtra:[],
     pmPdfs:[],
+    pmQuarters:defaultPmQuarters(),
     cfsData:{},
     leoMovies:[],
     challenges:[]
@@ -832,7 +872,7 @@ function setSyncStatus(st,lbl){
   if(txt)txt.textContent=lbl;
 }
 
-/* ================= DESAFIO FINANCEIRO (PARÂMETROS DO VÍDEO) ================= */
+/* ================= DESAFIO FINANCEIRO ================= */
 function ensureChallenges(){
   S.challenges=S.challenges||[];
   if(!S.challenges.length){
@@ -1345,7 +1385,7 @@ function cfsView(subId){
   `;
 }
 
-/* ================= POLÍCIA MILITAR — ORDINÁRIA, EXTRAORDINÁRIA & PDF ================= */
+/* ================= POLÍCIA MILITAR — ORDINÁRIA, EXTRAORDINÁRIA, PDF & ASSUNTOS (QUARTOS DE HORA) ================= */
 const PM_ORD_KINDS=[
   {key:'ordinario',label:'Atividade Ordinária (Serviço)',group:'ord'},
   {key:'folga',label:'Folga',group:'free'},
@@ -1354,6 +1394,351 @@ const PM_ORD_KINDS=[
 ];
 
 const PM_EXTRA_TYPES=['DEJEM','Atividade Delegada','Operação Especial','Reforço Operacional','Outro'];
+
+function defaultPmQuarters(){
+  const stdSeq=['20','33','25','r','14'];
+  const cafSeq=['33','25','R','14','20','32'];
+  const times=['06:30','07:00','07:30','08:00','08:30','09:00','09:30','10:00','10:30','11:00','11:30','12:00','12:30','13:00','13:30','14:00','14:30','15:00','15:30','16:00','16:30','17:00','17:30','18:00'];
+  const extraByTime={'09:00':'33','09:30':'36','12:00':'20'};
+
+  const stdRows=times.map((time,idx)=>({
+    id:uid(),
+    order:(idx%5)+1,
+    time,
+    val:stdSeq[idx%stdSeq.length],
+    extra:''
+  }));
+
+  const cafRows=times.map((time,idx)=>({
+    id:uid(),
+    order:(idx%6)+1,
+    time,
+    val:cafSeq[idx%cafSeq.length],
+    extra:extraByTime[time]||''
+  }));
+
+  return {
+    stdHeader:[
+      {label:'1º',val:'20'},
+      {label:'2º',val:'33'},
+      {label:'3º',val:'25'},
+      {label:'4º',val:'r'},
+      {label:'5',val:'14'}
+    ],
+    cafHeader:[
+      {label:'1º',val:'33'},
+      {label:'2º',val:'25'},
+      {label:'3º',val:'R'},
+      {label:'4º',val:'14'},
+      {label:'5º',val:'20'},
+      {label:'6º',val:'32'}
+    ],
+    stdRows,
+    cafRows,
+    calcStart:'06:30',
+    calcWorkHours:1.5,
+    calcRestMinutes:30,
+    calcBlocks:8,
+    calcTable:'std'
+  };
+}
+
+function ensurePmQuarters(){
+  const base=defaultPmQuarters();
+  if(!S.pmQuarters||typeof S.pmQuarters!=='object'){
+    S.pmQuarters=base;
+  }
+  S.pmQuarters.stdHeader=Array.isArray(S.pmQuarters.stdHeader)&&S.pmQuarters.stdHeader.length?S.pmQuarters.stdHeader:base.stdHeader;
+  S.pmQuarters.cafHeader=Array.isArray(S.pmQuarters.cafHeader)&&S.pmQuarters.cafHeader.length?S.pmQuarters.cafHeader:base.cafHeader;
+  S.pmQuarters.stdRows=Array.isArray(S.pmQuarters.stdRows)&&S.pmQuarters.stdRows.length?S.pmQuarters.stdRows:base.stdRows;
+  S.pmQuarters.cafRows=Array.isArray(S.pmQuarters.cafRows)&&S.pmQuarters.cafRows.length?S.pmQuarters.cafRows:base.cafRows;
+  if(!S.pmQuarters.calcStart)S.pmQuarters.calcStart=base.calcStart;
+  if(!(Number(S.pmQuarters.calcWorkHours)>0))S.pmQuarters.calcWorkHours=base.calcWorkHours;
+  if(S.pmQuarters.calcRestMinutes===undefined||S.pmQuarters.calcRestMinutes===null)S.pmQuarters.calcRestMinutes=base.calcRestMinutes;
+  if(!(Number(S.pmQuarters.calcBlocks)>0))S.pmQuarters.calcBlocks=base.calcBlocks;
+  if(!S.pmQuarters.calcTable)S.pmQuarters.calcTable=base.calcTable;
+  return S.pmQuarters;
+}
+
+function addMinutesToClock(hhmm,addMin){
+  const baseMin=timeToMinutes(hhmm);
+  if(baseMin===null)return hhmm||'00:00';
+  const total=((baseMin+Math.round(addMin))%1440+1440)%1440;
+  const h=Math.floor(total/60);
+  const m=total%60;
+  return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`;
+}
+
+function getCurrentQuarterRow(rows){
+  const now=new Date();
+  const nowMin=now.getHours()*60+now.getMinutes();
+  for(const r of rows){
+    const s=timeToMinutes(r.time);
+    if(s!==null && nowMin>=s && nowMin<s+30)return r.id;
+  }
+  return '';
+}
+
+function lookupQuarterValuesInRange(rows,startHHMM,endHHMM){
+  const s=timeToMinutes(startHHMM);
+  const e=timeToMinutes(endHHMM);
+  if(s===null||e===null)return [];
+  const normE=e<=s?e+1440:e;
+  const matches=[];
+  for(const r of rows){
+    const t=timeToMinutes(r.time);
+    if(t===null)continue;
+    let cand=t;
+    if(cand<s)cand+=1440;
+    if(cand>=s && cand<normE){
+      matches.push(`${r.time} (${r.val}${r.extra?` / ${r.extra}`:''})`);
+    }
+  }
+  return matches;
+}
+
+function updateQuarterRow(tableKey,rowId,field,value){
+  const q=ensurePmQuarters();
+  const rows=tableKey==='caf'?q.cafRows:q.stdRows;
+  const row=rows.find(x=>x.id===rowId);
+  if(!row)return;
+  if(field==='order'){
+    row.order=String(value).trim();
+  }else if(field==='time'){
+    row.time=String(value).trim();
+  }else if(field==='val'){
+    row.val=String(value).trim();
+  }else if(field==='extra'){
+    row.extra=String(value).trim();
+  }
+  save();
+}
+
+function updateQuarterHeader(tableKey,idx,value){
+  const q=ensurePmQuarters();
+  const hdr=tableKey==='caf'?q.cafHeader:q.stdHeader;
+  if(!hdr[idx])return;
+  hdr[idx].val=String(value).trim();
+  save();
+}
+
+function addQuarterRow(tableKey){
+  const q=ensurePmQuarters();
+  const rows=tableKey==='caf'?q.cafRows:q.stdRows;
+  const last=rows[rows.length-1];
+  const nextTime=last?.time?addMinutesToClock(last.time,30):'06:30';
+  const nextOrder=((rows.length)%(tableKey==='caf'?6:5))+1;
+  rows.push({
+    id:uid(),
+    order:nextOrder,
+    time:nextTime,
+    val:'20',
+    extra:''
+  });
+  save();render();
+  notify('Novo quarto de hora adicionado.');
+}
+
+function deleteQuarterRow(tableKey,rowId){
+  const q=ensurePmQuarters();
+  if(tableKey==='caf'){
+    q.cafRows=q.cafRows.filter(x=>x.id!==rowId);
+  }else{
+    q.stdRows=q.stdRows.filter(x=>x.id!==rowId);
+  }
+  save();render();
+  notify('Linha removida.');
+}
+
+function resetQuarterDefaults(){
+  S.pmQuarters=defaultPmQuarters();
+  save();render();
+  notify('Tabelas de quartos de hora restauradas para o padrão.');
+}
+
+function applyCalcPreset(workHours,restMinutes){
+  const q=ensurePmQuarters();
+  q.calcWorkHours=Number(workHours);
+  q.calcRestMinutes=Number(restMinutes);
+  save();render();
+  notify(`Calculado: ${workHours}h de trabalho por ${restMinutes} min de descanso.`);
+}
+
+function syncCalcInputsFromDom(){
+  const q=ensurePmQuarters();
+  const st=$('#qh-calc-start');
+  const wk=$('#qh-calc-work');
+  const rs=$('#qh-calc-rest');
+  const bl=$('#qh-calc-blocks');
+  const tb=$('#qh-calc-table');
+  if(st&&st.value)q.calcStart=st.value;
+  if(wk&&parseFloat(wk.value)>0)q.calcWorkHours=parseFloat(wk.value);
+  if(rs&&parseFloat(rs.value)>=0)q.calcRestMinutes=parseFloat(rs.value);
+  if(bl&&parseInt(bl.value,10)>0)q.calcBlocks=Math.min(24,Math.max(1,parseInt(bl.value,10)));
+  if(tb&&tb.value)q.calcTable=tb.value;
+  save();render();
+}
+
+function pmAssuntosView(){
+  const q=ensurePmQuarters();
+  const activeRows=q.calcTable==='caf'?q.cafRows:q.stdRows;
+  const currentRowId=getCurrentQuarterRow(activeRows);
+
+  const workMin=Math.max(15,Math.round((Number(q.calcWorkHours)||1.5)*60));
+  const restMin=Math.max(0,Math.round(Number(q.calcRestMinutes)??30));
+  const numCycles=Math.max(1,Math.min(20,parseInt(q.calcBlocks,10)||6));
+
+  let cursor=q.calcStart||'06:30';
+  const scheduleSlots=[];
+  for(let c=0;c<numCycles;c++){
+    const workEnd=addMinutesToClock(cursor,workMin);
+    const hitsWork=lookupQuarterValuesInRange(activeRows,cursor,workEnd);
+    scheduleSlots.push({
+      cycle:c+1,
+      kind:'work',
+      label:`Bloco ${c+1} · Trabalho (${(workMin/60).toFixed(workMin%60===0?0:1).replace('.',',')}h)`,
+      start:cursor,
+      end:workEnd,
+      hits:hitsWork
+    });
+    cursor=workEnd;
+    if(restMin>0){
+      const restEnd=addMinutesToClock(cursor,restMin);
+      const hitsRest=lookupQuarterValuesInRange(activeRows,cursor,restEnd);
+      scheduleSlots.push({
+        cycle:c+1,
+        kind:'rest',
+        label:`Descanso (${restMin} min)`,
+        start:cursor,
+        end:restEnd,
+        hits:hitsRest
+      });
+      cursor=restEnd;
+    }
+  }
+
+  const now=new Date();
+  const nowMin=now.getHours()*60+now.getMinutes();
+
+  const presets=[
+    {w:1.5,r:30,lbl:'1h30 por 30 min'},
+    {w:2.0,r:30,lbl:'2h00 por 30 min'},
+    {w:2.5,r:30,lbl:'2h30 por 30 min'},
+    {w:3.0,r:30,lbl:'3h00 por 30 min'},
+    {w:3.5,r:30,lbl:'3h30 por 30 min'},
+    {w:4.0,r:30,lbl:'4h00 por 30 min'}
+  ];
+
+  const renderHeaderStrip=(hdr,tableKey)=>`
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">
+      ${hdr.map((h,i)=>`<div style="background:var(--panel-2);border:1px solid var(--line-soft);border-radius:9px;padding:6px 8px;text-align:center;min-width:54px">
+        <div class="mono" style="font-size:11px;font-weight:700;color:var(--mute)">${esc(h.label)}</div>
+        <input class="qh-edit-inp mono" style="width:52px;margin-top:3px" data-qh-hdr="${tableKey}|${i}" value="${esc(h.val)}" aria-label="Cabeçalho ${esc(h.label)}">
+      </div>`).join('')}
+    </div>
+  `;
+
+  const renderRowsTable=(rows,tableKey,hasExtra)=> `
+    <div class="qh-table-wrap">
+      <table class="qh-tbl">
+        <thead>
+          <tr>
+            <th>Q.H.</th>
+            <th>Horário</th>
+            <th>Valor</th>
+            ${hasExtra?'<th>Extra</th>':''}
+            <th>Ação</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rows.map(r=>{
+            const isNow=r.id===currentRowId;
+            const isRest=/^r$/i.test(String(r.val||'').trim());
+            return `<tr class="${isNow?'qh-now':''}">
+              <td><span class="qh-q-tag mono">${esc(r.order)}º</span></td>
+              <td><input class="qh-edit-inp mono" style="width:70px" data-qh-row="${tableKey}|${r.id}|time" value="${esc(r.time)}" aria-label="Horário"></td>
+              <td><input class="qh-edit-inp mono ${isRest?'rest':''}" data-qh-row="${tableKey}|${r.id}|val" value="${esc(r.val)}" aria-label="Valor do quarto de hora"></td>
+              ${hasExtra?`<td><input class="qh-edit-inp mono" style="width:56px" data-qh-row="${tableKey}|${r.id}|extra" value="${esc(r.extra||'')}" placeholder="—" aria-label="Coluna extra"></td>`:''}
+              <td><button class="btn bad" type="button" data-qh-del="${tableKey}|${r.id}" style="min-height:26px;padding:2px 7px;font-size:11.5px" aria-label="Excluir linha">×</button></td>
+            </tr>`;
+          }).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+
+  return `
+    <div class="pn">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px">
+        <h3 style="margin:0">Calculadora de Quartos de Hora — 1h30 por 30 min até 4h00 por 30 min</h3>
+        <button class="btn bad" type="button" id="qh-reset-all" style="min-height:30px;padding:2px 10px;font-size:12px">Restaurar tabelas padrão</button>
+      </div>
+      <p class="sub" style="margin:0 0 12px">Escolha um intervalo de trabalho por 30 min de descanso (ou ajuste manualmente), informe o início e veja os blocos de trabalho, pausas e quartos de hora correspondentes.</p>
+
+      <div class="ch-presets">
+        ${presets.map(p=>{
+          const active=Math.abs((Number(q.calcWorkHours)||0)-p.w)<0.01 && (Number(q.calcRestMinutes)??30)===p.r;
+          return `<button type="button" class="ch-preset-btn ${active?'on':''}" data-qh-preset="${p.w}|${p.r}">${p.lbl}</button>`;
+        }).join('')}
+      </div>
+
+      <div class="ff">
+        <label>Início do rodízio<input id="qh-calc-start" type="time" value="${esc(q.calcStart)}"></label>
+        <label>Trabalho (horas)<input id="qh-calc-work" type="number" step="0.5" min="0.5" max="12" value="${esc(q.calcWorkHours)}"></label>
+        <label>Descanso (min)<input id="qh-calc-rest" type="number" step="5" min="0" max="180" value="${esc(q.calcRestMinutes)}"></label>
+        <label>Ciclos exibidos<input id="qh-calc-blocks" type="number" min="1" max="20" value="${esc(numCycles)}"></label>
+        <label>Tabela de referência
+          <select id="qh-calc-table">
+            <option value="std" ${q.calcTable==='std'?'selected':''}>Grade Padrão (1º–5 / r)</option>
+            <option value="caf" ${q.calcTable==='caf'?'selected':''}>Grade CAFES / EXTRA (1º–6º / R)</option>
+          </select>
+        </label>
+        <button class="btn pri" type="button" id="qh-calc-apply">Calcular escala</button>
+      </div>
+
+      <div class="qh-cycle-grid">
+        ${scheduleSlots.map(sl=>{
+          const sM=timeToMinutes(sl.start);
+          const eM=timeToMinutes(sl.end);
+          let isNowSlot=false;
+          if(sM!==null && eM!==null){
+            const endAdj=eM<=sM?eM+1440:eM;
+            const curAdj=nowMin<sM?nowMin+1440:nowMin;
+            isNowSlot=curAdj>=sM && curAdj<endAdj;
+          }
+          return `<div class="qh-slot ${sl.kind} ${isNowSlot?'now-slot':''}">
+            <div class="qh-slot-top">
+              <span class="mono">${esc(sl.start)} – ${esc(sl.end)}</span>
+              <span class="qh-slot-type">${sl.kind==='work'?'TRABALHO':'DESCANSO'}</span>
+            </div>
+            <div style="font-size:11.5px;font-weight:600;color:var(--mute)">${esc(sl.label)}</div>
+            <div class="qh-slot-vals mono">${sl.hits.length?esc(sl.hits.join(', ')):'Sem marca na grade'}</div>
+          </div>`;
+        }).join('')}
+      </div>
+    </div>
+
+    <div class="qh-cols">
+      <div class="pn" style="margin-bottom:0">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+          <h3 style="margin:0">Quartos de Hora — Grade Padrão (Editável)</h3>
+          <button class="btn pri" type="button" data-qh-add="std" style="min-height:30px;padding:2px 10px;font-size:12px">+ Linha</button>
+        </div>
+        ${renderHeaderStrip(q.stdHeader,'std')}
+        ${renderRowsTable(q.stdRows,'std',false)}
+      </div>
+
+      <div class="pn" style="margin-bottom:0">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+          <h3 style="margin:0">Quartos de Hora — CAFES & EXTRA (Editável)</h3>
+          <button class="btn pri" type="button" data-qh-add="caf" style="min-height:30px;padding:2px 10px;font-size:12px">+ Linha</button>
+        </div>
+        ${renderHeaderStrip(q.cafHeader,'caf')}
+        ${renderRowsTable(q.cafRows,'caf',true)}
+      </div>
+    </div>
+  `;
+}
 
 function getPmOrdListForDate(dateStr){
   return (S.pmOrd||[]).filter(x=>x.date===dateStr);
@@ -1609,7 +1994,11 @@ async function addPmPdf(fileList){
   }
 }
 
-function pmView(){
+function pmView(subTab='escala'){
+  if(subTab==='assuntos'){
+    return pmAssuntosView();
+  }
+
   const Y=+pmMonth.slice(0,4),Mo=+pmMonth.slice(5),nd=new Date(Y,Mo,0).getDate();
   const firstWeekday=new Date(Y,Mo-1,1).getDay();
   const monthLabel=new Date(Y,Mo-1,1).toLocaleDateString('pt-BR',{month:'long',year:'numeric'});
@@ -2459,7 +2848,7 @@ function render(){
       `${isDesafio(s)?`<button class="tab ${mode==='desafio'?'on':''}" data-m="desafio">Desafio Financeiro</button>`:''}`+
       `${isFilmes(s)?`<button class="tab ${mode==='leoflix'?'on':''}" data-m="leoflix">LEOFLIX</button>`:''}`+
       `${isVideoaulas(s)?`<button class="tab ${mode==='cfs'?'on':''}" data-m="cfs">${esc(s.name)}</button>`:''}`+
-      `${isPm(s)?`<button class="tab ${mode==='pm'?'on':''}" data-m="pm">Escala & Atividades</button>`:''}`+
+      `${isPm(s)?`<button class="tab ${mode==='pm'?'on':''}" data-m="pm">Escala & Atividades</button><button class="tab ${mode==='pm_assuntos'?'on':''}" data-m="pm_assuntos">Assuntos</button>`:''}`+
       `${isTaf(s)?`<button class="tab ${mode==='taf'?'on':''}" data-m="taf">Teste Físico</button>`:''}`+
       `${isTrade(s)?`<button class="tab ${mode==='trades'?'on':''}" data-m="trades">Trades WIN</button>`:''}`+
       `<button class="tab ${mode==='tarefas'?'on':''}" data-m="tarefas">Tarefas</button>`+
@@ -2475,7 +2864,9 @@ function render(){
     }else if(mode==='cfs'){
       m.innerHTML+=cfsView(view);
     }else if(mode==='pm'){
-      m.innerHTML+=pmView();
+      m.innerHTML+=pmView('escala');
+    }else if(mode==='pm_assuntos'){
+      m.innerHTML+=pmView('assuntos');
     }else if(mode==='taf'){
       m.innerHTML+=tafView();
     }else if(mode==='trades'){
@@ -2840,6 +3231,17 @@ document.addEventListener('click',async e=>{
       }
     }else{b.dataset.arm=1;b.textContent='Confirmar'}
   }
+  else if(g('data-qh-preset')){
+    const [wStr,rStr]=g('data-qh-preset').dataset.qhPreset.split('|');
+    applyCalcPreset(+wStr,+rStr);
+  }
+  else if(id==='qh-calc-apply'){syncCalcInputsFromDom()}
+  else if(g('data-qh-add')){addQuarterRow(g('data-qh-add').dataset.qhAdd)}
+  else if(g('data-qh-del')){
+    const [tKey,rId]=g('data-qh-del').dataset.qhDel.split('|');
+    deleteQuarterRow(tKey,rId);
+  }
+  else if(id==='qh-reset-all'){resetQuarterDefaults()}
   else if(g('data-pmm')){pmMonth=shiftM(pmMonth,+g('data-pmm').dataset.pmm);pmSelDate=pmMonth+'-01';render()}
   else if(g('data-pmpick')){pmSelDate=g('data-pmpick').dataset.pmpick;render()}
   else if(id==='pm-copom-apply'){applyCopomSequence()}
@@ -2957,7 +3359,7 @@ document.addEventListener('click',async e=>{
   }
   else if(id==='pz'){openPz()}
   else if(g('data-ac')){S.accent=g('data-ac').dataset.ac;applyAcc();save();drawPz();notify('Cor de destaque atualizada.')}
-  else if(id==='pr'){S.accent='';applyAcc();save();drawPz();notify('Cor padrão restaurada.')}
+  else if(g('data-pr')){S.accent='';applyAcc();save();drawPz();notify('Cor padrão restaurada.')}
   else if(id==='pc'){$('#dk').close()}
   else if(id==='bk'){openBk()}
   else if(id==='bx'){exportBk()}
@@ -3025,6 +3427,14 @@ document.addEventListener('input',e=>{
       feed.innerHTML=view==='hoje'?renderHojeTasks():renderSubjectTasks(view);
     }
   }
+  else if(e.target.dataset.qhRow){
+    const [tKey,rId,field]=e.target.dataset.qhRow.split('|');
+    updateQuarterRow(tKey,rId,field,e.target.value);
+  }
+  else if(e.target.dataset.qhHdr){
+    const [tKey,idx]=e.target.dataset.qhHdr.split('|');
+    updateQuarterHeader(tKey,+idx,e.target.value);
+  }
 });
 
 document.addEventListener('change',async e=>{
@@ -3038,6 +3448,9 @@ document.addEventListener('change',async e=>{
     pmSelDate=e.target.value||TODAY;
     pmMonth=pmSelDate.slice(0,7);
     render();
+  }
+  else if(e.target.id==='qh-calc-start'||e.target.id==='qh-calc-work'||e.target.id==='qh-calc-rest'||e.target.id==='qh-calc-blocks'||e.target.id==='qh-calc-table'){
+    syncCalcInputsFromDom();
   }
   else if(e.target.id==='fmeta'){S.meta=Math.max(0,+e.target.value||0);save();render();notify('Meta mensal atualizada.')}
   else if(e.target.id==='tbanca'){S.bancaIni=Number(e.target.value)||0;save();render();notify('Saldo inicial da banca atualizado.')}
@@ -3055,7 +3468,7 @@ document.addEventListener('change',async e=>{
 
 const catOpts=()=>['',...(sub(cur.sub).cats||[])].map(c=>`<option value="${esc(c)}" ${c===cur.cat?'selected':''}>${c?esc(c):'Sem categoria'}</option>`).join('');
 const catbar=s=>'<div class="tabs" style="margin:0 0 12px;flex-wrap:wrap">'+
-  ((s.cats||[]).length?['',...s.cats].map(c=>`<button class="tab ${fcat===c?'on':''}" data-f="${esc(c)}">${c?esc(c):'Todas'}</button>`).join(''):'')+
+  ((s.cats||[]).length?['',...s.cats].map(c=>`<button class="tab ${fcat===c?'on':''}" data-f="${esc(c)}">${c?esc(c):'Todas'}</button></div>`:'')+
   '<button class="tab" type="button" id="addcatquick">+ Categoria</button></div>';
 
 function gastos(){
@@ -3077,7 +3490,7 @@ function gastos(){
 function openBk(){
   $('#dk').innerHTML=`<div class="f">
     <h2>Backup dos dados</h2>
-    <p class="sub" style="margin:0">Baixe um arquivo <code>.json</code> com seus assuntos, tarefas, anexos, arquivos, links do Drive, LEOFLIX, Desafio Financeiro, escala PM, Videoaulas, trades, teste físico e lançamentos financeiros.</p>
+    <p class="sub" style="margin:0">Baixe um arquivo <code>.json</code> com seus assuntos, tarefas, anexos, arquivos, links do Drive, LEOFLIX, Desafio Financeiro, escala PM, quartos de hora, Videoaulas, trades, teste físico e lançamentos financeiros.</p>
     <div class="acts" style="justify-content:flex-start"><button class="btn pri" type="button" id="bx">Exportar arquivo (.json)</button></div>
     <label>Restaurar de um backup (substitui os dados atuais e envia à nuvem)<input type="file" id="rf" accept=".json,application/json"></label>
     <p id="bm" class="sub" style="margin:0" role="status"></p>
@@ -3126,6 +3539,7 @@ const mig=()=>{
   S.pmOrd=S.pmOrd||[];
   S.pmExtra=S.pmExtra||[];
   S.pmPdfs=S.pmPdfs||[];
+  S.pmQuarters=ensurePmQuarters();
   S.cfsData=S.cfsData||{};
   S.leoMovies=S.leoMovies||[];
   S.challenges=S.challenges||[];
