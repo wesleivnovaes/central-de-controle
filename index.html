@@ -1334,6 +1334,142 @@ background:var(--ok-soft);color:var(--ok);border:1px solid color-mix(in srgb,var
 
 
 
+/* ================= ESCALA DE CAFÉS (PM) ================= */
+
+.cafe-slots{
+
+display:grid;
+
+grid-template-columns:repeat(auto-fill,minmax(100px,1fr));
+
+gap:8px;
+
+margin:12px 0;
+
+}
+
+.cafe-slot{
+
+background:var(--panel-2);
+
+border:1px solid var(--line-soft);
+
+border-radius:11px;
+
+padding:8px 10px;
+
+display:grid;
+
+gap:4px;
+
+}
+
+.cafe-slot span{
+
+font-size:11px;
+
+font-weight:700;
+
+color:var(--mute);
+
+text-transform:uppercase;
+
+}
+
+.cafe-slot input{
+
+padding:6px 8px;
+
+font-weight:700;
+
+text-align:center;
+
+font-family:'JetBrains Mono',monospace;
+
+}
+
+.cafe-tables{
+
+display:grid;
+
+grid-template-columns:1fr 1fr;
+
+gap:14px;
+
+}
+
+@media (max-width:760px){
+
+.cafe-tables{grid-template-columns:1fr}
+
+}
+
+.cafe-tbl{
+
+width:100%;
+
+border-collapse:collapse;
+
+font-size:13.5px;
+
+}
+
+.cafe-tbl th,.cafe-tbl td{
+
+padding:8px 10px;
+
+border-bottom:1px solid var(--line-soft);
+
+text-align:left;
+
+}
+
+.cafe-tbl th{
+
+font-size:11px;
+
+text-transform:uppercase;
+
+letter-spacing:.05em;
+
+color:var(--mute);
+
+}
+
+.cafe-tbl tr:hover td{
+
+background:var(--panel-2);
+
+}
+
+.cafe-badge{
+
+display:inline-flex;
+
+align-items:center;
+
+justify-content:center;
+
+min-width:34px;
+
+padding:2px 8px;
+
+border-radius:7px;
+
+background:var(--acc-soft);
+
+color:var(--acc);
+
+font-weight:700;
+
+font-family:'JetBrains Mono',monospace;
+
+font-size:12px;
+
+}
+
+
+
 .taf-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;margin-bottom:18px;align-items:start}
 
 .taf-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
@@ -1546,6 +1682,26 @@ cells:buildChallengeCells(goal)
 
 
 
+function defaultPmCafe(){
+
+return {
+
+workMin:150,
+
+breakMin:30,
+
+start:'06:30',
+
+end:'18:00',
+
+slots:['33','25','R','14','20','32','','','']
+
+};
+
+}
+
+
+
 function defaultState(){
 
 return {
@@ -1577,6 +1733,8 @@ pmOrd:[],
 pmExtra:[],
 
 pmPdfs:[],
+
+pmCafe:defaultPmCafe(),
 
 cfsData:{},
 
@@ -3608,6 +3766,230 @@ ${ex.note?`<span>${esc(ex.note)}</span>`:''}
 
 
 
+/* ================= POLÍCIA MILITAR — CAFÉS / QUARTOS DE HORA ================= */
+
+const CAFE_PRESETS=[
+
+{workMin:90,label:'1h30 por 30',count:4},
+
+{workMin:120,label:'2h00 por 30',count:5},
+
+{workMin:150,label:'2h30 por 30',count:6},
+
+{workMin:180,label:'3h00 por 30',count:7},
+
+{workMin:210,label:'3h30 por 30',count:8},
+
+{workMin:240,label:'4h00 por 30',count:9}
+
+];
+
+
+
+function ensurePmCafe(){
+
+S.pmCafe=S.pmCafe||defaultPmCafe();
+
+if(!Array.isArray(S.pmCafe.slots))S.pmCafe.slots=defaultPmCafe().slots;
+
+while(S.pmCafe.slots.length<9)S.pmCafe.slots.push('');
+
+return S.pmCafe;
+
+}
+
+
+
+function fmtMinutesToHHMM(totalMin){
+
+const m=((totalMin%1440)+1440)%1440;
+
+const h=Math.floor(m/60);
+
+const mm=m%60;
+
+return `${String(h).padStart(2,'0')}:${String(mm).padStart(2,'0')}`;
+
+}
+
+
+
+function buildCafeSchedule(){
+
+const cfg=ensurePmCafe();
+
+const breakMin=30;
+
+const count=Math.max(4,Math.min(9,Math.round((Number(cfg.workMin)||150)/breakMin)+1));
+
+const startM=timeToMinutes(cfg.start)??390;
+
+let endM=timeToMinutes(cfg.end)??1080;
+
+if(endM<startM)endM+=1440;
+
+
+
+const rows=[];
+
+let idx=0;
+
+for(let t=startM;t<=endM;t+=breakMin){
+
+const pos=idx%count;
+
+rows.push({
+
+ordem:`${pos+1}º`,
+
+hora:fmtMinutesToHHMM(t),
+
+batalhao:(cfg.slots[pos]||'—').trim()||'—'
+
+});
+
+idx++;
+
+if(idx>96)break;
+
+}
+
+return {rows,count,cfg};
+
+}
+
+
+
+function renderCafeTableHtml(list,title){
+
+if(!list.length)return '';
+
+return `<div class="pn" style="margin-bottom:0">
+
+<h3 style="margin-bottom:8px">${esc(title)}</h3>
+
+<table class="cafe-tbl">
+
+<thead><tr><th>Ordem</th><th>Horário</th><th>Batalhão</th></tr></thead>
+
+<tbody>
+
+${list.map(r=>`<tr>
+
+<td class="mono" style="color:var(--mute);font-weight:600">${r.ordem}</td>
+
+<td class="mono" style="font-weight:700">${r.hora}</td>
+
+<td><span class="cafe-badge">${esc(r.batalhao)}</span></td>
+
+</tr>`).join('')}
+
+</tbody>
+
+</table>
+
+</div>`;
+
+}
+
+
+
+function pmCafeView(){
+
+const {rows,count,cfg}=buildCafeSchedule();
+
+const half=Math.ceil(rows.length/2);
+
+const col1=rows.slice(0,half);
+
+const col2=rows.slice(half);
+
+const activePreset=CAFE_PRESETS.find(p=>p.workMin===Number(cfg.workMin))||CAFE_PRESETS[2];
+
+
+
+return `
+
+<div class="kp">
+
+<div><span>Regime Atual</span><b>${esc(activePreset.label)}</b></div>
+
+<div><span>Batalhões no Ciclo</span><b class="mono">${count} posições</b></div>
+
+<div><span>Janela de Horário</span><b class="mono">${esc(cfg.start)} às ${esc(cfg.end)}</b></div>
+
+<div><span>Total de Saídas</span><b class="mono">${rows.length}</b></div>
+
+</div>
+
+
+
+<div class="pn">
+
+<h3>Configuração do Quarto de Hora (Pausa de 30 min)</h3>
+
+<div class="ff">
+
+<label>Regime de trabalho x café
+
+<select id="cafe-preset">
+
+${CAFE_PRESETS.map(p=>`<option value="${p.workMin}" ${Number(cfg.workMin)===p.workMin?'selected':''}>${esc(p.label)} (${p.count} batalhões)</option>`).join('')}
+
+</select>
+
+</label>
+
+<label>1º Horário<input id="cafe-start" type="time" value="${esc(cfg.start)}"></label>
+
+<label>Último Horário<input id="cafe-end" type="time" value="${esc(cfg.end)}"></label>
+
+<button class="btn" type="button" id="cafe-reset">Restaurar padrão</button>
+
+</div>
+
+
+
+<div style="margin-top:16px">
+
+<span class="eyebrow" style="margin-bottom:4px">Batalhões (altere qualquer campo para atualizar a tabela automaticamente)</span>
+
+<div class="cafe-slots">
+
+${Array.from({length:count},(_,i)=>`
+
+<label class="cafe-slot">
+
+<span>${i+1}º</span>
+
+<input type="text" data-cafeslot="${i}" value="${esc(cfg.slots[i]||'')}" placeholder="Ex: 33">
+
+</label>
+
+`).join('')}
+
+</div>
+
+</div>
+
+</div>
+
+
+
+<div class="cafe-tables">
+
+${renderCafeTableHtml(col1,`1º Período (${col1[0]?.hora||'--:--'} – ${col1[col1.length-1]?.hora||'--:--'})`)}
+
+${col2.length?renderCafeTableHtml(col2,`2º Período (${col2[0]?.hora||'--:--'} – ${col2[col2.length-1]?.hora||'--:--'})`):''}
+
+</div>
+
+`;
+
+}
+
+
+
 /* ================= TESTE FÍSICO ================= */
 
 const TAF_EXERCISES=[
@@ -4920,7 +5302,7 @@ m.innerHTML=
 
 `${isVideoaulas(s)?`<button class="tab ${mode==='cfs'?'on':''}" data-m="cfs">${esc(s.name)}</button>`:''}`+
 
-`${isPm(s)?`<button class="tab ${mode==='pm'?'on':''}" data-m="pm">Escala & Atividades</button>`:''}`+
+`${isPm(s)?`<button class="tab ${mode==='pm'?'on':''}" data-m="pm">Escala & Atividades</button><button class="tab ${mode==='pmcafe'?'on':''}" data-m="pmcafe">Cafés</button>`:''}`+
 
 `${isTaf(s)?`<button class="tab ${mode==='taf'?'on':''}" data-m="taf">Teste Físico</button>`:''}`+
 
@@ -4953,6 +5335,10 @@ m.innerHTML+=cfsView(view);
 }else if(mode==='pm'){
 
 m.innerHTML+=pmView();
+
+}else if(mode==='pmcafe'){
+
+m.innerHTML+=pmCafeView();
 
 }else if(mode==='taf'){
 
@@ -5542,6 +5928,16 @@ currentUser=null;S=defaultState();updateAuthUI();notify('Sessão encerrada.');
 
 else if(id==='syncnow'){await syncAfterLogin();notify('Sincronização concluída!')}
 
+else if(id==='cafe-reset'){
+
+S.pmCafe=defaultPmCafe();
+
+save();render();
+
+notify('Escala de cafés restaurada para o padrão.');
+
+}
+
 else if(g('data-chpreset')){startPresetChallenge(g('data-chpreset').dataset.chpreset)}
 
 else if(id==='ch-custom-add'){startCustomChallenge()}
@@ -5922,7 +6318,7 @@ else if(id==='pc'){$('#dk').close()}
 
 else if(id==='bk'){openBk()}
 
-else if(id==='bx'){exportBk()}
+else if(e.target.id==='bx'||id==='bx'){exportBk()}
 
 else if(id==='bc'){$('#dk').close()}
 
@@ -6052,6 +6448,36 @@ feed.innerHTML=view==='hoje'?renderHojeTasks():renderSubjectTasks(view);
 
 }
 
+else if(e.target.dataset.cafeslot!==undefined){
+
+const idx=+e.target.dataset.cafeslot;
+
+const cfg=ensurePmCafe();
+
+cfg.slots[idx]=e.target.value;
+
+save();
+
+const {rows}=buildCafeSchedule();
+
+const half=Math.ceil(rows.length/2);
+
+const tbls=document.querySelector('.cafe-tables');
+
+if(tbls){
+
+const c1=rows.slice(0,half),c2=rows.slice(half);
+
+tbls.innerHTML=
+
+renderCafeTableHtml(c1,`1º Período (${c1[0]?.hora||'--:--'} – ${c1[c1.length-1]?.hora||'--:--'})`)+
+
+(c2.length?renderCafeTableHtml(c2,`2º Período (${c2[0]?.hora||'--:--'} – ${c2[col2.length-1]?.hora||'--:--'})`):'');
+
+}
+
+}
+
 });
 
 
@@ -6077,6 +6503,32 @@ pmSelDate=e.target.value||TODAY;
 pmMonth=pmSelDate.slice(0,7);
 
 render();
+
+}
+
+else if(e.target.id==='cafe-preset'){
+
+ensurePmCafe().workMin=Number(e.target.value)||150;
+
+save();render();
+
+notify('Regime de cafés atualizado!');
+
+}
+
+else if(e.target.id==='cafe-start'){
+
+ensurePmCafe().start=e.target.value||'06:30';
+
+save();render();
+
+}
+
+else if(e.target.id==='cafe-end'){
+
+ensurePmCafe().end=e.target.value||'18:00';
+
+save();render();
 
 }
 
@@ -6156,7 +6608,7 @@ $('#dk').innerHTML=`<div class="f">
 
 <h2>Backup dos dados</h2>
 
-<p class="sub" style="margin:0">Baixe um arquivo <code>.json</code> com seus assuntos, tarefas, anexos, arquivos, links do Drive, LEOFLIX, Desafio Financeiro, escala PM, Videoaulas, trades, teste físico e lançamentos financeiros.</p>
+<p class="sub" style="margin:0">Baixe um arquivo <code>.json</code> com seus assuntos, tarefas, anexos, arquivos, links do Drive, LEOFLIX, Desafio Financeiro, escala PM, Cafés PM, Videoaulas, trades, teste físico e lançamentos financeiros.</p>
 
 <div class="acts" style="justify-content:flex-start"><button class="btn pri" type="button" id="bx">Exportar arquivo (.json)</button></div>
 
@@ -6253,6 +6705,12 @@ S.pmOrd=S.pmOrd||[];
 S.pmExtra=S.pmExtra||[];
 
 S.pmPdfs=S.pmPdfs||[];
+
+S.pmCafe=S.pmCafe||defaultPmCafe();
+
+if(!Array.isArray(S.pmCafe.slots))S.pmCafe.slots=defaultPmCafe().slots;
+
+while(S.pmCafe.slots.length<9)S.pmCafe.slots.push('');
 
 S.cfsData=S.cfsData||{};
 
